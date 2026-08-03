@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Draft War Room — 2QB League</title>
+<meta name="description" content="Draft-day cockpit for a 12-team superflex fantasy league: Monte Carlo survival odds, live ESPN injuries, tiers, mocks, and a panic button.">
+<meta property="og:title" content="Draft War Room">
+<meta property="og:description" content="Superflex draft cockpit: sims, live injuries, tiers, standings — Buck Breakers edition.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://draft-war-room-chi.vercel.app/">
+<meta property="og:image" content="https://draft-war-room-chi.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://draft-war-room-chi.vercel.app/og.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0f14">
+
+<link rel="preconnect" href="https://sleepercdn.com">
+<link rel="preconnect" href="https://a.espncdn.com">
+<link rel="dns-prefetch" href="https://site.api.espn.com">
+<link rel="dns-prefetch" href="https://api.sleeper.app">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a href="#poolBody" class="visually-hidden" style="position:fixed;top:4px;left:4px;z-index:600;background:var(--panel);padding:8px;border-radius:8px">Skip to player board</a>
+<div id="lockScreen" style="display:none">
+  <div class="lockbox">
+    <div class="lockicon">🏈</div>
+    <h1>Hello Otto 👋</h1>
+    <p>Buck Breakers War Room. Let's get this done.</p>
+    <form id="lockForm">
+      <input type="password" id="lockPass" placeholder="house key" autocomplete="current-password" aria-label="Password">
+      <button type="submit" class="hbtn" style="border-color:var(--green);color:var(--green)">Enter the room</button>
+    </form>
+    <div class="locknote" id="lockNote">friends-and-family door lock — not bank security</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <h1>DRAFT <span class="accent">WAR ROOM</span></h1>
+    <span class="sub">Buck Breakers · Superflex · 6pt Pass TD · Slot 12</span>
+  </div>
+  <div class="spacer"></div>
+  <select id="profQuick" class="fsel" style="display:none;max-width:110px;font-size:11px" title="Quick-switch saved boards"></select>
+  <span class="savebadge" id="saveBadge" aria-live="polite">Autosave on</span>
+  <button class="hbtn" id="undoBtn" title="Undo last board action (Ctrl+Z)">↩ Undo</button>
+  <button class="hbtn" id="redoBtn" title="Redo (Ctrl+Y)">↪ Redo</button>
+  <button class="hbtn" id="mocksBtn">🎲 Mocks</button>
+  <button class="hbtn" id="boardBtn" title="Rounds × teams draft board from the pick log">🗂 Board</button>
+  <button class="hbtn" id="pasteBtn">📋 Paste</button>
+  <button class="hbtn" id="cmpBtn">⚖ Compare</button>
+  <button class="hbtn" id="sheetBtn" title="Printable cheat sheet (Ctrl+P → PDF)">🖨 Sheet</button>
+  <button class="hbtn" id="csvBtn" title="Download the evaluated board as CSV">⇩ CSV</button>
+  <button class="hbtn" id="shareBtn" title="Copy a link that restores this exact board anywhere">🔗</button>
+  <button class="hbtn" id="liveBtn" aria-label="Toggle Draft Day live mode" title="Draft Day mode: pace clock, pick chime, panic button">⚪ Live</button>
+  <span id="mvpChip" class="mvpchip" hidden title="Best value pick of the draft so far"></span>
+  <span id="ghostChip" class="mvpchip" hidden title="You vs the ghost drafter (engine's parallel picks)"></span>
+  <button class="hbtn" id="voiceBtn" hidden aria-label="Voice control" title="Voice control: 'taken Gibbs', 'mine Bowers', 'search Chase', 'panic'">🎙</button>
+  <button class="hbtn" id="syncBtn" aria-label="Toggle Sleeper live sync" title="Auto-mark picks from a Sleeper draft (Settings → draft ID)">🔄 Sync</button>
+  <span class="savebadge" id="syncChip" style="display:none"></span>
+  <button class="hbtn" id="injBtn" title="Injury Center — live ESPN reports">🩺</button>
+  <button class="hbtn" id="installBtn" style="display:none" title="Install as an app">📥 Install</button>
+  <button class="hbtn" id="themeBtn" title="Theme: auto / dark / light">🌓</button>
+  <button class="hbtn" id="helpBtn" title="Legend & keyboard shortcuts (?)">?</button>
+  <button class="hbtn" id="addBtn">+ Player</button>
+  <button class="hbtn" id="settingsBtn">⚙ Settings</button>
+  <button class="hbtn" id="exportBtn">⇩ Export</button>
+  <button class="hbtn" id="importBtn">⇧ Import</button>
+  <button class="hbtn danger" id="resetBtn">Reset</button>
+</header>
+
+<div class="wrap">
+
+  <!-- LEFT: Best available -->
+  <div class="left">
+    <div class="panel" id="queueBox" style="display:none;margin-bottom:16px"></div>
+    <div class="panel" id="planBox" style="display:none;margin-bottom:16px"></div>
+    <div class="panel">
+      <h2><span class="dot"></span> Best Available</h2>
+      <div class="hero" id="hero"></div>
+      <div class="balist" id="baList"></div>
+    </div>
+  </div>
+
+  <!-- CENTER: Player pool -->
+  <div class="center">
+    <div class="panel">
+      <div class="toolbar">
+        <input class="search" id="search" type="text" placeholder="Search player or team…" aria-label="Search players by name, team, or initials">
+        <div class="postabs" id="posTabs"></div>
+        <label class="toggle"><input type="checkbox" id="showTaken"> show taken</label>
+      </div>
+      <div class="toolbar toolbar2">
+        <select class="fsel" id="roundFilter">
+          <option value="ALL">All rounds</option>
+          <option value="NEXT">🎯 My next 2 rounds</option>
+          <option value="1-2">Rd 1–2</option><option value="3-4">Rd 3–4</option>
+          <option value="5-6">Rd 5–6</option><option value="7-8">Rd 7–8</option>
+          <option value="9-10">Rd 9–10</option><option value="11-12">Rd 11–12</option>
+          <option value="13-14">Rd 13–14</option><option value="15-16">Rd 15–16</option>
+        </select>
+        <label class="toggle"><input type="checkbox" id="fTargets"> ⭐ targets only</label>
+        <label class="toggle"><input type="checkbox" id="fStacks"> 🔗 stack fits</label>
+        <label class="toggle"><input type="checkbox" id="fSurvive"> ⏳ lasts to my pick</label>
+        <label class="toggle"><input type="checkbox" id="fFallers"> 💎 fallers</label>
+        <label class="toggle"><input type="checkbox" id="fHideHurt"> 🩹 hide O/IR</label>
+        <button class="undo1" id="clearFiltersBtn" data-clearfilters="1" style="display:none">✕ clear filters</button>
+        <span id="presetChips"></span>
+        <span class="mono" id="poolCount" style="margin-left:auto; font-size:11px; color:var(--faint)"></span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <caption class="visually-hidden">Player pool: sortable projections, value, ADP and draft actions</caption>
+          <thead>
+            <tr>
+              <th scope="col" tabindex="0" data-sort="rank" style="width:34px">#</th>
+              <th scope="col" tabindex="0" data-sort="name">Player</th>
+              <th scope="col" tabindex="0" data-sort="pos" style="width:56px">Pos</th>
+              <th scope="col" tabindex="0" data-sort="team" style="width:52px">Team</th>
+              <th scope="col" tabindex="0" data-sort="proj" style="width:70px">Proj</th>
+              <th scope="col" tabindex="0" data-sort="vorp" style="width:70px">Value</th>
+              <th scope="col" tabindex="0" data-sort="adp" style="width:56px">ADP</th>
+              <th scope="col" tabindex="0" data-sort="edge" style="width:52px" title="ADP minus value rank — positive means the market is sleeping on him">Edge</th>
+              <th scope="col" tabindex="0" data-sort="rd" style="width:64px">Rd</th>
+              <th style="width:150px"></th>
+            </tr>
+          </thead>
+          <tbody id="poolBody"><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr><tr class="skel"><td colspan="10"><div class="shimmer"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: My roster + log -->
+  <div class="right">
+    <div class="panel">
+      <h2><span class="dot"></span> My Roster <span id="rosFlair" style="font-weight:400;font-size:11px;color:var(--gold)"></span>
+        <button class="hbtn" id="recapBtn" style="margin-left:auto;padding:3px 9px;font-size:10px" title="Copy a roster recap for the group chat">📤</button>
+        <button class="hbtn" id="gradeBtn" style="margin-left:6px;padding:3px 9px;font-size:10px" title="Simulate the rest of your draft and grade the projected result">🎓 Grade</button>
+        <span class="mono" id="rosCount" style="margin-left:8px"></span></h2>
+      <div id="gradeBox"></div>
+      <div class="reqbar" id="reqBar"></div>
+      <div id="warnBox"></div>
+      <div class="myros" id="myRoster"></div>
+      <div class="stackbox" id="stackBox"></div>
+    </div>
+    <div class="panel">
+      <h2>Draft Log
+        <button class="hbtn" id="logMineBtn" style="margin-left:auto;padding:3px 8px;font-size:10px" title="Show only my picks">MINE</button>
+        <button class="hbtn" id="undo5Btn" style="margin-left:6px;padding:3px 8px;font-size:10px" title="Undo the last 5 board actions">↩×5</button>
+        <button class="hbtn" id="logCsvBtn" style="margin-left:6px;padding:3px 8px;font-size:10px" title="Download pick log as CSV">⇩</button>
+        <input id="logSearch" class="fsel" style="margin-left:6px;width:80px;font-size:10px" placeholder="find…" aria-label="Search the draft log">
+      </h2>
+      <div class="loglist" id="logList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Projections from your uploaded 2026 CSV with <b>6-pt passing TDs baked into QB totals</b> (+2 × projected pass TDs). Click any projection to edit it.<br>
+  ⭐ analyst target · ▲/▼ prop-market lean · 🔥 gone before your next pick · ⏳ coin-flip · T# position tier · <b>% back</b> = simulated odds he survives to your next pick. Hover anything for the why. Everything autosaves to this browser.<br><span id="buildStamp" style="opacity:.7"></span>
+</footer>
+
+<!-- Settings modal -->
+<div id="fabs" aria-hidden="false">
+  <button class="fab" id="fabSearch" aria-label="Search">🔍</button>
+  <button class="fab" id="fabInj" aria-label="Injuries">🩺</button>
+  <button class="fab" id="fabUndo" aria-label="Undo">↩</button>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <h3>League Settings</h3>
+    <div class="body">
+      <div class="sechead">League</div>
+      <div class="frow"><label>League name</label><input class="wide" type="text" id="setName" placeholder="Buck Breakers"></div>
+      <div class="frow"><label>Teams in league</label><input type="number" id="setTeams" min="4" max="20"></div>
+      <div class="frow"><label>Your total roster size (rounds)</label><input type="number" id="setRoster" min="8" max="25"></div>
+      <div class="frow"><label>Your draft slot (snake)</label><input type="number" id="setSlot" min="1" max="20"></div>
+      <div class="frow"><label>Scoring</label><select id="setScoring"><option value="ppr">Full PPR</option><option value="half">Half PPR</option></select></div>
+      <div class="frow"><label>Points per passing TD</label><select id="setPtd"><option value="6">6 (this league)</option><option value="4">4</option></select></div>
+      <div class="frow"><label>Custom points per reception (blank = use scoring above)</label><input type="number" id="setRecPts" step="0.1" min="0" max="2" placeholder="—"></div>
+      <div class="frow"><label>TE premium (extra per TE catch)</label><input type="number" id="setTePrem" step="0.25" min="0" max="1"></div>
+      <div class="frow"><label>Announce picks out loud (Live mode)</label><input type="checkbox" id="setSpeak" style="width:auto"></div>
+      <div class="frow"><label>Draft date (for the countdown)</label><span style="display:flex;gap:8px"><input type="date" id="setDraftDate">
+        <button class="hbtn" id="icsBtn" title="Calendar file">📆 .ics</button>
+        <button class="hbtn" id="blurbBtn" title="Copy a league announcement">📣</button>
+        <button class="hbtn" id="cdCardBtn" title="Countdown image for the chat">🖼</button></span></div>
+      <div class="frow"><label>Team flair (name / emoji on your roster)</label><input class="wide" type="text" id="setFlair" placeholder="Otto's Bucks 🦌"></div>
+      <div class="frow"><label>Font size</label><select id="setFont"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></div>
+      <div class="frow"><label>Colorblind-safe position colors</label><input type="checkbox" id="setCbSafe" style="width:auto"></div>
+      <div class="frow"><label>Accent color</label><select id="setAccent"><option value="green">Field green</option><option value="blue">Ice blue</option><option value="gold">Vegas gold</option><option value="terminal">💻 Terminal</option></select></div>
+      <div class="sechead">Personal edge</div>
+      <div class="frow"><label>💖 Favorite state (2 letters — OH for the full Ohio experience)</label><input type="text" id="setFavState" maxlength="2" placeholder="OH"></div>
+      <div class="frow"><label>💖 Favorite college</label><input class="wide" type="text" id="setFavCollege" placeholder="Ohio State"></div>
+      <div class="frow"><label>😤 Rival team</label><select id="setRival"></select></div>
+      <div class="sechead">Sleeper live sync</div>
+      <div class="frow"><label>Sleeper draft ID (picks auto-mark while 🔄 Sync is on)</label><input class="wide" type="text" id="setSleeperDraft" placeholder="123456789012345678"></div>
+      <div class="frow"><label>Sleeper league ID (imports names + finds the draft)</label><input class="wide" type="text" id="setSleeperLeague" placeholder="123456789012345678"></div>
+      <div class="frow"><label>⏲ Pick timer seconds (0 = off)</label><input type="number" id="setTimer" min="0" max="600" step="15"></div>
+      <div class="frow"><label>🔊 Volume</label><input type="range" id="setVol" min="0" max="1" step="0.1" style="width:120px"></div>
+      <div class="frow"><label>⌨ Keys: mine / taken / queue</label><span style="display:flex;gap:6px">
+        <input type="text" id="keyMine" maxlength="1" style="width:40px;text-align:center"><input type="text" id="keyTaken" maxlength="1" style="width:40px;text-align:center"><input type="text" id="keyQueue" maxlength="1" style="width:40px;text-align:center"></span></div>
+      <div class="frow"><label>🏔 Tier sensitivity (higher = fewer, bigger tiers)</label><input type="range" id="setTierSense" min="0.03" max="0.07" step="0.005" style="width:120px"></div>
+      <div class="frow"><label>🌊 Run contagion (lower = rooms panic harder)</label><input type="range" id="setContagion" min="0.85" max="1" step="0.01" style="width:120px"></div>
+      <div class="frow"><label>🔊 Sound theme</label><select id="setSoundTheme"><option value="classic">Classic</option><option value="arcade">Arcade</option><option value="calm">Calm</option></select></div>
+      <div class="frow"><label>💬 Your lock-screen quips (one per line)</label><textarea id="setQuips" class="wide" rows="2" placeholder="Fear the 12 spot.&#10;In Otto we trust."></textarea></div>
+      <div id="footCredit" class="dimtxt" style="font-size:10px;text-align:center;padding-top:6px"></div>
+      <div class="frow"><label>📶 Low-data mode (no photos/logos)</label><input type="checkbox" id="setLowData" style="width:auto"></div>
+      <div class="frow"><label>🔔 Notify me when MY players' status changes (tab in background)</label><input type="checkbox" id="setNotify" style="width:auto"></div>
+      <div class="frow"><label>Poll cadence, minutes (injuries/news)</label><input type="number" id="setPoll" min="2" max="30" step="1"></div>
+      <div class="frow"><label>Season HQ widgets</label><span style="display:flex;gap:10px;font-size:11px;color:var(--dim)">
+        <label style="display:flex;gap:3px"><input type="checkbox" id="hqRadar" style="width:auto">radar</label>
+        <label style="display:flex;gap:3px"><input type="checkbox" id="hqNews" style="width:auto">news</label>
+        <label style="display:flex;gap:3px"><input type="checkbox" id="hqIr" style="width:auto">IR</label>
+        <label style="display:flex;gap:3px"><input type="checkbox" id="hqDrops" style="width:auto">drops</label></span></div>
+      <div class="sechead">Achievements</div>
+      <div class="note" id="achCase"></div>
+      <div class="sechead">Trophy case</div>
+      <div class="note" id="trophyCase"></div>
+      <div class="frow"><label>Density</label><select id="setDensity"><option value="normal">Comfortable</option><option value="compact">Compact</option><option value="ultra">Ultra (no photos)</option></select></div>
+      <div class="frow"><label>Show byes on the board</label><input type="checkbox" id="setShowBye" style="width:auto"></div>
+      <div class="frow"><label>On-the-clock chime (Live mode)</label><input type="checkbox" id="setSound" style="width:auto"></div>
+      <div class="frow"><label>Best Available list length</label><input type="number" id="setBaCount" min="5" max="30"></div>
+      <div class="frow"><label>Survival sims per refresh (more = steadier %)</label><input type="number" id="setSimN" min="20" max="100" step="10"></div>
+      <div class="frow"><label>Risk appetite</label><select id="setRisk"><option value="balanced">Balanced</option><option value="ceiling">Chase ceilings 🎢</option><option value="floor">Protect floors 🛡</option></select></div>
+      <div class="frow"><label>Show columns</label><span style="display:flex;gap:12px;font-size:12px;color:var(--dim)">
+        <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="colADP" style="width:auto">ADP</label>
+        <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="colEdge" style="width:auto">Edge</label>
+        <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="colRd" style="width:auto">Rd</label>
+      </span></div>
+      <div class="sechead">Roster shape (starting slots)</div>
+      <div class="frow"><label>Preset</label><select id="setPreset">
+        <option value="">— pick one —</option>
+        <option value="buck">Buck Breakers (SF, no K)</option>
+        <option value="espn">ESPN default (1QB + K)</option>
+        <option value="yahoo">Yahoo default (1QB + K)</option>
+      </select></div>
+      <div class="frow"><label>Slots QB/RB/WR/TE</label><span style="display:flex;gap:6px">
+        <input type="number" id="slQB" min="0" max="3" style="width:52px"><input type="number" id="slRB" min="0" max="4" style="width:52px">
+        <input type="number" id="slWR" min="0" max="4" style="width:52px"><input type="number" id="slTE" min="0" max="3" style="width:52px"></span></div>
+      <div class="frow"><label>FLEX / SFLX / DEF / K / Bench</label><span style="display:flex;gap:6px">
+        <input type="number" id="slFLEX" min="0" max="3" style="width:52px"><input type="number" id="slSF" min="0" max="2" style="width:52px">
+        <input type="number" id="slDEF" min="0" max="2" style="width:52px"><input type="number" id="slK" min="0" max="2" style="width:52px">
+        <input type="number" id="slBN" min="0" max="12" style="width:52px"></span></div>
+      <div class="frow"><label>Auction mode (record prices on my picks)</label><span style="display:flex;gap:8px;align-items:center">
+        <input type="checkbox" id="setAuction" style="width:auto"><input type="number" id="setBudget" min="100" max="1000" step="50" style="width:80px" title="Budget"></span></div>
+      <div class="sechead">Required starters (minimums)</div>
+      <div class="frow"><label>QB (you start 2)</label><input type="number" id="minQB" min="0" max="4"></div>
+      <div class="frow"><label>RB</label><input type="number" id="minRB" min="0" max="6"></div>
+      <div class="frow"><label>WR</label><input type="number" id="minWR" min="0" max="6"></div>
+      <div class="frow"><label>TE</label><input type="number" id="minTE" min="0" max="4"></div>
+      <div class="frow"><label>DEF</label><input type="number" id="minDEF" min="0" max="3"></div>
+      <div class="note">The recommender boosts positions you still owe, and locks onto them when you're running out of picks. Replacement-level value scales with league size (2-QB makes QBs scarce — that's handled).</div>
+      <div class="sechead">Projection data</div>
+      <div class="frow"><label>Load a projections CSV (PLAYER, TEAM, POS, PPR — HALF/PATD optional)</label>
+        <button class="hbtn" id="projImportBtn">⇧ CSV</button> <button class="hbtn" id="projTemplateBtn" title="Download a sample CSV in the right format">⬇ template</button></div>
+      <div class="frow"><label>Spectator link (read-only board snapshot)</label><button class="hbtn" id="roShareBtn">👁 Copy</button></div>
+      <div class="frow"><label>Prep file (notes, boosts, plan, queue)</label><span style="display:flex;gap:8px"><button class="hbtn" id="prepExportBtn">⇩ Export</button><button class="hbtn" id="prepImportBtn">⇧ Merge</button></span></div>
+      <div class="frow"><label>Cheat sheet length / notes column</label><span style="display:flex;gap:8px;align-items:center"><input type="number" id="setSheetCount" min="50" max="390" step="25" style="width:80px"><label style="display:flex;gap:4px;align-items:center;font-size:11px;color:var(--dim)"><input type="checkbox" id="setSheetNotes" style="width:auto">notes</label></span></div>
+      <div class="frow"><label>Back to the built-in dataset</label><button class="hbtn" id="projRevertBtn">↩ Revert</button></div>
+      <div class="note" id="projStatus"></div>
+      <div class="note" id="storageUse"></div>
+      <div class="sechead">Board profiles</div>
+      <div class="frow"><label>Saved boards</label>
+        <select id="profileSel" style="width:150px"></select></div>
+      <div class="frow"><label></label>
+        <span style="display:flex;gap:8px">
+          <button class="hbtn" id="profSnap" title="One-click timestamped snapshot">📸</button>
+          <button class="hbtn" id="profSave">Save as…</button>
+          <button class="hbtn" id="profLoad">Load</button>
+          <button class="hbtn danger" id="profDel">Delete</button>
+        </span></div>
+    </div>
+    <div class="foot">
+      <button class="hbtn" id="restoreBtn" title="Undo the last import or reset">↩ Restore backup</button>
+      <button class="hbtn" id="drillBtn" aria-label="Offline drill" title="Offline drill: block all network to prove degraded mode">🧯</button>
+      <button class="hbtn" id="debugBtn" title="Copy diagnostic info for bug reports">🐞</button>
+      <button class="hbtn" id="defaultsBtn" style="margin-right:auto" title="Reset settings to league defaults (board untouched)">Defaults</button>
+      <button class="hbtn" id="settingsCancel">Cancel</button>
+      <button class="hbtn" id="settingsSave" style="border-color:var(--green);color:var(--green)">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add player modal -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <h3>Add Custom Player</h3>
+    <div class="body">
+      <div class="frow"><label>Name</label><input class="wide" type="text" id="addName" placeholder="Player name"></div>
+      <div class="frow"><label>Team (abbrev)</label><input type="text" id="addTeam" placeholder="KC" maxlength="3"></div>
+      <div class="frow"><label>Position</label>
+        <select id="addPos"><option>QB</option><option>RB</option><option>WR</option><option>TE</option><option>DEF</option></select>
+      </div>
+      <div class="frow"><label>Projected points</label><input type="number" id="addProj" placeholder="180"></div>
+    </div>
+    <div class="foot">
+      <button class="hbtn" id="addCancel">Cancel</button>
+      <button class="hbtn" id="addSave" style="border-color:var(--green);color:var(--green)">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Injury center modal -->
+<div class="overlay" id="injOverlay">
+  <div class="modal" style="width:min(680px,94vw)">
+    <h3>🩺 Injury Center <span id="injFresh" style="font-weight:400;color:var(--dim);font-size:11.5px"></span></h3>
+    <div class="body" id="injBody"></div>
+    <div class="foot">
+      <button class="hbtn" id="injMineBtn" title="Show only my roster">MINE</button>
+      <button class="hbtn" id="injDigest" title="Copy a summary for the league chat">📤 Digest</button>
+      <button class="hbtn" id="injRefresh" style="border-color:var(--green);color:var(--green)">↻ Refresh now</button>
+      <button class="hbtn" id="injClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Draft report modal -->
+<div class="overlay" id="reportOverlay">
+  <div class="modal" style="width:min(600px,94vw)">
+    <h3>🎓 Draft Report</h3>
+    <div class="body" id="reportBody"></div>
+    <div class="foot">
+      <button class="hbtn" id="bundleBtn" title="Value a 2-for-1 style trade package">⇄ Bundle</button>
+      <button class="hbtn" id="tauntBtn" title="Copy a data-backed trash-talk line">😈 Taunt</button>
+      <button class="hbtn" id="reportPng" title="Download the report as an image">🖼 PNG</button>
+      <button class="hbtn" id="storyBtn" title="Replay the draft as a 60-second broadcast">🏁 Story</button>
+      <button class="hbtn" id="pocketBtn" title="Phone-wallpaper cheat card: queue, plan, tiers">📱 Pocket card</button>
+      <button class="hbtn" id="reportShare" style="display:none">📲 Share…</button>
+      <button class="hbtn" id="reportCopy" style="border-color:var(--gold);color:var(--gold)">📤 Copy report</button>
+      <button class="hbtn" id="reportClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Player card modal -->
+<div class="overlay" id="cardOverlay">
+  <div class="modal" style="width:min(560px,94vw)">
+    <div id="cardBody"></div>
+    <div class="foot"><button class="hbtn" id="cardClose">Close</button></div>
+  </div>
+</div>
+
+<!-- Help modal -->
+<div class="overlay" id="helpOverlay">
+  <div class="modal">
+    <h3>Legend & Shortcuts</h3>
+    <div class="body" style="font-size:12.5px; line-height:2">
+      <div class="sechead">Badges</div>
+      ⭐ analyst target (hover for their note) &nbsp; ▲/▼ prop-market lean (or YOUR boost/fade in the pool)<br>
+      💖 favorite state/college &nbsp; 📰 fresh headline &nbsp; 🚀 breakout profile &nbsp; ⚠ bust profile &nbsp; 📉 TD regression<br>
+      🎯 snipe risk (queue) &nbsp; 👑 keeper &nbsp; ☆/★ queue &nbsp; 🔮 pick predictor &nbsp; ⏩ sim to my pick<br>
+      💎 falling 10+ picks past ADP &nbsp; 🔗 stacks with your roster<br>
+      🔥 won't reach your next pick &nbsp; ⏳ coin-flip &nbsp; <b class="ok">% back</b> simulated survival odds<br>
+      <span class="tier t1">T1</span> position tier &nbsp; 📝 your note &nbsp; 🚫 do-not-draft &nbsp; <span class="rd">R3–4</span> expected round (~ = estimated)
+      <div class="sechead">Keyboard</div>
+      <span class="mono">/</span> search (fuzzy: cmc, jsn) &nbsp; <span class="mono">↑↓</span> highlight row<br>
+      <span class="mono">M</span> my pick &nbsp; <span class="mono">T</span>/<span class="mono">X</span> taken &nbsp; <span class="mono">D</span> do-not-draft &nbsp; <span class="mono">N</span> note &nbsp; <span class="mono">Q</span> queue &nbsp; <span class="mono">C</span> compare &nbsp; <span class="mono">1–9</span> quick-draft (Live) &nbsp; <span class="mono">Ctrl+K</span> palette<br>
+      <span class="mono">Ctrl+Z</span> undo &nbsp; <span class="mono">Ctrl+Y</span> redo &nbsp; <span class="mono">Esc</span> clear/blur &nbsp; <span class="mono">?</span> this help
+      <div class="sechead">Prep checklist</div>
+      <div id="prepCheck" style="font-size:12px;line-height:2"></div>
+      <div class="sechead">About</div>
+      <div style="font-size:11.5px;color:var(--dim);line-height:1.7">Draft War Room <span id="aboutVer"></span> · MIT licensed · built for Buck Breakers.<br>
+      Data: your league CSVs · Sleeper public API (players, stats, trends, headshots) · ESPN public API (injuries, news, logos) · everything stays in this browser.<br><a href="https://github.com/JROtto5/draft-war-room/blob/main/PRIVACY.md" target="_blank" rel="noopener" style="color:var(--dim)">Privacy</a> · Manual: <a href="https://github.com/JROtto5/draft-war-room/blob/main/MANUAL.md" target="_blank" rel="noopener" style="color:var(--dim)">MANUAL.md</a> · Prep guide: <a href="https://github.com/JROtto5/draft-war-room/blob/main/PREP.md" target="_blank" rel="noopener" style="color:var(--dim)">PREP.md</a> · Bugs & ideas → <a href="https://github.com/JROtto5/draft-war-room/issues" target="_blank" rel="noopener" style="color:var(--green)">github.com/JROtto5/draft-war-room/issues</a></div>
+      <div class="sechead">Tips</div>
+      Click a projection to edit it · click a player name for a note · click the pick banner to resync the pick number · hover a team code for playoff-week matchups.
+    </div>
+    <div class="foot"><button class="hbtn" id="changelogBtn">📜 Changelog</button>
+    <button class="hbtn" id="helpClose">Close</button></div>
+  </div>
+</div>
+
+<!-- Compare modal -->
+<div class="overlay" id="cmpOverlay">
+  <div class="modal" style="width:min(640px,94vw)">
+    <h3>⚖ Head-to-Head</h3>
+    <div class="body">
+      <div style="display:flex; gap:10px; margin-bottom:14px">
+        <input class="search" id="cmpA" list="playersDL" placeholder="Player A…">
+        <input class="search" id="cmpB" list="playersDL" placeholder="Player B…">
+      </div>
+      <div id="cmpOut" class="note" style="margin:0">Pick two players.</div>
+    </div>
+    <div class="foot"><button class="hbtn" id="cmpClose">Close</button></div>
+  </div>
+</div>
+<datalist id="playersDL"></datalist>
+
+<!-- Paste picks modal -->
+<div class="overlay" id="pasteOverlay">
+  <div class="modal">
+    <h3>📋 Paste Drafted Players</h3>
+    <div class="body">
+      <div class="note" style="margin:0 0 10px">One player per line (a copy-paste from your draft platform's pick log works — extra text around names is fine). Everyone matched gets marked <b>taken</b>. Your own picks still go through ✓ MINE.</div>
+      <textarea id="pasteText" rows="10" style="width:100%; background:var(--bg2); border:1px solid var(--line); border-radius:8px; color:var(--text); padding:10px; font-family:'JetBrains Mono',monospace; font-size:12px; outline:none" placeholder="Ja'Marr Chase&#10;Bijan Robinson&#10;RB - Jahmyr Gibbs (DET)"></textarea>
+      <div class="note" id="pasteResult" style="margin-top:10px"></div>
+    </div>
+    <div class="foot">
+      <button class="hbtn" id="pasteCancel">Close</button>
+      <button class="hbtn" id="pasteGo" style="border-color:var(--green);color:var(--green)">Mark as taken</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mock drafts modal -->
+<div class="overlay" id="mocksOverlay">
+  <div class="modal wide">
+    <h3>🎲 Five Mock Drafts From Your Seat <span id="mockCtx" style="font-weight:400;color:var(--dim);font-size:12px"></span></h3>
+    <div class="body">
+      <div class="note" style="margin:0 0 12px">
+        Simulated forward from the <b>current board</b>. The other 11 teams draft off market ADP with noise;
+        each CPU gets a random superflex QB-urgency, so how fast QBs fly varies run to run.
+        Your picks follow the engine under five different strategies. Re-roll for new outcomes.
+      </div>
+      <div class="mockgrid" id="mockGrid"></div>
+      <div id="mockConsensus" class="note" style="margin-top:12px"></div>
+    </div>
+    <div class="foot">
+      <button class="hbtn" id="scenarioBtn" title="Compare forced openings: QB-QB vs RB-RB vs WR-WR vs BPA">🧪 Scenarios</button>
+      <button class="hbtn" id="mocksReroll" style="border-color:var(--gold);color:var(--gold)">🎲 Re-roll</button>
+      <button class="hbtn" id="mocksClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept=".json" style="display:none">
+<input type="file" id="projFile" accept=".csv,text/csv" style="display:none">
+<input type="file" id="prepFile" accept=".json" style="display:none">
+
+<!-- Draft board modal -->
+<div class="overlay" id="boardOverlay">
+  <div class="modal wide">
+    <h3>🗂 Draft Board <span style="font-weight:400;color:var(--dim);font-size:12px">(reconstructed from pick order)</span></h3>
+    <div class="body"><div id="boardGrid" style="overflow-x:auto"></div></div>
+    <div class="foot">
+      <button class="hbtn" id="boardPrint" title="Print-ready results: standings + full round-by-round board">🖨 Print results</button>
+      <button class="hbtn" id="boardClose">Close</button></div>
+  </div>
+</div>
+
+<script src="data.js" defer></script>
+<script src="engine.js" defer></script>
+<script src="core.js" defer></script>
+<script src="views.js" defer></script>
+<script src="wire.js" defer></script>
+<script src="boot.js" defer></script>
+<script>setTimeout(()=>{ S.ui.live=true; S.pickOffset=11; window._tkoDismissed=null; renderNow(); }, 600);</script></body>
+</html>

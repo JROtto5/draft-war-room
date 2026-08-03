@@ -59,6 +59,8 @@
   <button class="hbtn" id="shareBtn" title="Copy a link that restores this exact board anywhere">🔗</button>
   <button class="hbtn" id="liveBtn" aria-label="Toggle Draft Day live mode" title="Draft Day mode: pace clock, pick chime, panic button">⚪ Live</button>
   <span id="mvpChip" class="mvpchip" hidden title="Best value pick of the draft so far"></span>
+  <span id="ghostChip" class="mvpchip" hidden title="You vs the ghost drafter (engine's parallel picks)"></span>
+  <button class="hbtn" id="voiceBtn" hidden aria-label="Voice control" title="Voice control: 'taken Gibbs', 'mine Bowers', 'search Chase', 'panic'">🎙</button>
   <button class="hbtn" id="syncBtn" aria-label="Toggle Sleeper live sync" title="Auto-mark picks from a Sleeper draft (Settings → draft ID)">🔄 Sync</button>
   <span class="savebadge" id="syncChip" style="display:none"></span>
   <button class="hbtn" id="injBtn" title="Injury Center — live ESPN reports">🩺</button>
@@ -328,6 +330,8 @@
       <button class="hbtn" id="bundleBtn" title="Value a 2-for-1 style trade package">⇄ Bundle</button>
       <button class="hbtn" id="tauntBtn" title="Copy a data-backed trash-talk line">😈 Taunt</button>
       <button class="hbtn" id="reportPng" title="Download the report as an image">🖼 PNG</button>
+      <button class="hbtn" id="storyBtn" title="Replay the draft as a 60-second broadcast">🏁 Story</button>
+      <button class="hbtn" id="pocketBtn" title="Phone-wallpaper cheat card: queue, plan, tiers">📱 Pocket card</button>
       <button class="hbtn" id="reportShare" style="display:none">📲 Share…</button>
       <button class="hbtn" id="reportCopy" style="border-color:var(--gold);color:var(--gold)">📤 Copy report</button>
       <button class="hbtn" id="reportClose">Close</button>
