@@ -1618,7 +1618,20 @@ const DEFAULT_LEAGUE = "1357910286874464256";                                   
 const DEFAULT_DRAFT  = "1357910286887043072";                                    // completed 2026 draft (#843)
 const DEFAULT_SLOT2RID = {"1":2,"2":5,"3":4,"4":10,"5":1,"6":9,"7":11,"8":7,"9":8,"10":6,"11":3,"12":12};
 const DEFAULT_ROSTER_ID = 12;                                                    // Otto5, slot 12
+/* The four IDs above belong to ONE draft year. Sleeper gives a renewed league a new
+   league ID and a new draft ID every season, so after the annual data swap
+   (LAST_SEASON moves forward) they are stale until updated — see AUGUST_2027.md.
+   tools/refresh.sh warns when this doesn't match the draft being prepared. */
+const DEFAULT_IDS_SEASON = 2026;
+function defaultIdsCurrent(){ return Number(LAST_SEASON) + 1 === DEFAULT_IDS_SEASON; }
 function applyDefaultIds(){                                                      // #843: every ID pre-wired
+  if(!defaultIdsCurrent()){                                                      // never pre-wire last year's league/draft
+    if(!window._staleIdsWarned){
+      window._staleIdsWarned = true;
+      console.warn("season.js: DEFAULT_* Sleeper IDs are for the "+DEFAULT_IDS_SEASON+" draft, data is for "+(Number(LAST_SEASON)+1)+" — not pre-wiring them");
+    }
+    return false;
+  }
   let dirty = false;
   if(!(S.settings.sleeperLeagueId||"").trim()){ S.settings.sleeperLeagueId = DEFAULT_LEAGUE; dirty = true; }
   if(S.settings.sleeperLeagueId===DEFAULT_LEAGUE){

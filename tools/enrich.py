@@ -44,6 +44,8 @@ def fetch_json(url, cache_name):
     return data
 
 # ---------------- intel (pasted analyst + prop data, 2026 preseason) ----------------
+# Only attached when building the INTEL_SEASON draft; a newer season skips it (stale notes) until replaced.
+INTEL_SEASON = 2026
 TARGETS = {
  "Bhayshul Tuten": ("40-64","Door open to outplay Chris Rodriguez and win the lion's share."),
  "Bijan Robinson": ("1-6","Deployed rushing AND receiving - the peak is about to hit."),
@@ -337,11 +339,14 @@ def main():
         print("espn injuries snapshot failed:", e, file=sys.stderr)
 
     # ---------- real bye weeks + season schedules from ESPN (#404/#408) ----------
+    draft_year = int(args.season) + 1
     byes, sched = {}, {}
     for team, slug in T2ESPN.items():
         try:
-            js = fetch_json(f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{slug}/schedule?season=2026",
-                            f"espn-sched-{slug}.json")
+            js = fetch_json(f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{slug}/schedule?season={draft_year}",
+                            f"espn-sched-{draft_year}-{slug}.json")
+            if ((js.get("requestedSeason") or js.get("season") or {}).get("year") or draft_year) != draft_year:
+                raise ValueError(f"ESPN returned a different season's schedule (the {draft_year} schedule is usually out in May)")
             if js.get("byeWeek"): byes[team] = js["byeWeek"]
             opps = {}
             self_ab = "WSH" if slug=="wsh" else slug.upper()
@@ -357,16 +362,24 @@ def main():
         except Exception as e:
             print("sched fail", team, e, file=sys.stderr)
 
+    if len(byes) < 32:
+        sys.exit(f"ERROR: ESPN gave bye weeks for only {len(byes)}/32 teams for {draft_year}. The {draft_year} "
+                 f"schedule is usually released in May; re-run refresh.sh once it is out. data.js was not changed.")
+
     # ---------- prop/analyst intel ----------
     prop_agg = {}
-    for nm, typ, side, edge in PROPS:
+    intel_rows = (PROPS, TARGETS) if draft_year == INTEL_SEASON else ([], {})
+    if draft_year != INTEL_SEASON:
+        print(f"NOTE: analyst/prop intel in enrich.py is for {INTEL_SEASON}; skipped for the {draft_year} draft "
+              f"(paste fresh TARGETS/PROPS and set INTEL_SEASON = {draft_year} to use it).", file=sys.stderr)
+    for nm, typ, side, edge in intel_rows[0]:
         e = prop_agg.setdefault(norm(nm), {"score":0.0, "notes":[]})
         e["score"] += (1 if side=="over" else -1)*edge
         e["notes"].append(f"{side} {typ} ({edge:g}% edge)")
     intel = {}
     for p in players:
         k, entry = norm(p["name"]), {}
-        for tname,(rng,note) in TARGETS.items():
+        for tname,(rng,note) in intel_rows[1].items():
             if norm(tname)==k: entry["t"] = (note+" (range "+rng+")").strip()
         if k in prop_agg:
             s = prop_agg[k]["score"]

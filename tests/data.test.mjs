@@ -13,7 +13,7 @@ for (const name of ["const RAW", "const INTEL", "const PSOS", "function normName
 
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(src + "\nthis.RAW=RAW;this.INTEL=INTEL;this.PSOS=PSOS;this.normName=normName;this.DATA_STAMP=DATA_STAMP;this.HEADSHOT=HEADSHOT;this.TEAMLOGO=TEAMLOGO;this.PLAYERMETA=PLAYERMETA;this.LASTSZN=LASTSZN;this.PROJ26=PROJ26;this.TEAMQB=TEAMQB;this.INJBASE=INJBASE;this.LAST3=LAST3;this.COLLEGE=COLLEGE;this.USAGE=USAGE;this.PHYS=PHYS;this.SNAPTREND=SNAPTREND;this.TSHARE=TSHARE;this.STADIUM=STADIUM;", ctx);
+vm.runInContext(src + "\nthis.RAW=RAW;this.LAST_SEASON=LAST_SEASON;this.INTEL=INTEL;this.PSOS=PSOS;this.normName=normName;this.DATA_STAMP=DATA_STAMP;this.HEADSHOT=HEADSHOT;this.TEAMLOGO=TEAMLOGO;this.PLAYERMETA=PLAYERMETA;this.LASTSZN=LASTSZN;this.PROJ26=PROJ26;this.TEAMQB=TEAMQB;this.INJBASE=INJBASE;this.LAST3=LAST3;this.COLLEGE=COLLEGE;this.USAGE=USAGE;this.PHYS=PHYS;this.SNAPTREND=SNAPTREND;this.TSHARE=TSHARE;this.STADIUM=STADIUM;", ctx);
 
 assert.ok(ctx.RAW.length > 300, "RAW too small: " + ctx.RAW.length);
 const POS = new Set(["QB", "RB", "WR", "TE", "DEF"]);
@@ -50,7 +50,12 @@ assert.ok(Object.keys(ctx.PLAYERMETA).length > 300, "bios");
 assert.ok(Object.keys(ctx.LASTSZN).length > 250, "last-season lines");
 assert.ok(Object.keys(ctx.PROJ26).length > 300, "projection lines");
 assert.ok(Object.keys(ctx.TEAMQB).length >= 30, "team QBs");
-assert.strictEqual(ctx.LASTSZN["josh allen"][11], 1, "Allen should be QB1 in 2025");
+// season-relative: the annual swap (tools/refresh.sh) moves LAST_SEASON forward, so no hard-coded years
+const LAST = Number(ctx.LAST_SEASON);
+assert.ok(LAST >= 2025, "LAST_SEASON: " + ctx.LAST_SEASON);
+const qbFinish = Object.values(ctx.LASTSZN).map(v => v[11]);
+assert.ok(qbFinish.includes(1), "someone should be QB1/RB1/... in " + LAST);
+assert.ok(ctx.LASTSZN["josh allen"][11] <= 12, "Allen a top-12 QB in " + LAST);
 for (const [k, v] of Object.entries(ctx.LASTSZN)) assert.strictEqual(v.length, 12, "LAST25 shape " + k);
 for (const [k, v] of Object.entries(ctx.PROJ26)) assert.strictEqual(v.length, 10, "PROJ26 shape " + k);
 for (const [k, v] of Object.entries(ctx.PLAYERMETA)) assert.strictEqual(v.length, 14, "PLAYERMETA shape " + k);
@@ -58,7 +63,7 @@ for (const [k, v] of Object.entries(ctx.PLAYERMETA)) assert.strictEqual(v.length
 assert.ok(Object.keys(ctx.LAST3).length > 250, "LAST3 coverage");
 for (const [k, v] of Object.entries(ctx.LAST3)) {
   assert.ok(Array.isArray(v) && v.length >= 1 && v.length <= 3, "LAST3 seasons " + k);
-  for (const row of v) { assert.strictEqual(row.length, 7, "LAST3 row " + k); assert.ok(row[0] >= 2023 && row[0] <= 2025, "LAST3 year " + k); }
+  for (const row of v) { assert.strictEqual(row.length, 7, "LAST3 row " + k); assert.ok(row[0] >= LAST - 2 && row[0] <= LAST, "LAST3 year " + k); }
 }
 const withHs = Object.values(ctx.PLAYERMETA).filter(v => v[11]).length;
 assert.ok(withHs / Object.keys(ctx.PLAYERMETA).length > 0.8, "hometown coverage " + withHs);
@@ -79,7 +84,7 @@ for (const [k, v] of Object.entries(ctx.USAGE)) {
 // Allen sanity across seasons
 const allen3 = ctx.LAST3["josh allen"];
 assert.strictEqual(allen3.length, 3);
-assert.ok(allen3.every(r => r[2] > 300), "Allen 300+ every year");
+assert.ok(allen3.every(r => r[2] > 250), "Allen 250+ every year");
 // norm collision guard (#260)
 const seen = new Set();
 for (const r of ctx.RAW) {

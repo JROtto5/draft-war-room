@@ -72,14 +72,22 @@ assert.strictEqual(new Set(mock.mineIds).size, 16, "duplicate picks");
 const odds = g("survivalOddsRaw()");
 assert.strictEqual(odds.at1, 12);
 assert.strictEqual(odds.at2, 13);
-const gibbs = players.find(p => p.name === "Jahmyr Gibbs");
-assert.strictEqual(odds.h1[gibbs.id], 0, "Gibbs should never reach pick 12");
+// data-relative so the annual swap doesn't break it: the ADP #1 never reaches pick 12
+const adp1 = players.filter(p => p.adp > 0).sort((a, b) => a.adp - b.adp)[0];
+assert.strictEqual(odds.h1[adp1.id], 0, adp1.name + " (ADP 1) should never reach pick 12");
 assert.ok(Object.values(odds.posGone).reduce((a, b) => a + b, 0) > 8, "pos pace sums to ~11 picks");
 
 // round estimates: listed player from ADP, unlisted priced within position
 const ri = g("roundInfoRaw(allPlayers())");
-const law = players.find(p => p.name === "Trevor Lawrence");
-assert.strictEqual(ri[law.id].label, "R8–9");
+const roundOf = pk => Math.ceil(pk / 12);
+for (const p of players.filter(q => q.adp > 0 && q.adp <= 150)) {     // listed: label brackets the ADP round
+  const m = /^R(\d+)–(\d+)$/.exec(ri[p.id].label);
+  assert.ok(m && +m[1] <= roundOf(p.adp) && roundOf(p.adp) <= +m[2] + 1, p.name + " ADP " + p.adp + " → " + ri[p.id].label);
+}
+const unlisted = players.filter(q => !q.adp).sort((a, b) => b.proj - a.proj).slice(0, 20);
+for (const p of unlisted)                                               // unlisted: estimated (~R..) or undrafted
+  assert.ok(ri[p.id].est && /^(~R\d+(–\d+)?|UD)$/.test(ri[p.id].label), "unlisted " + p.name + " → " + ri[p.id].label);
+assert.ok(unlisted.some(p => ri[p.id].label.startsWith("~R")), "some unlisted player is priced into a round");
 
 // injury severity grading
 const sev = g("injSeverity");

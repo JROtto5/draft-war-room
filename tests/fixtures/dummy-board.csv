@@ -1,0 +1,33 @@
+TEAM,QUARTERBACK,QBRANGE,W15,15RK,W16,16RK,W17,17RK,ADP1,ADP2,ADP3,ADP4,ADP5,ADP6,ADP7,ADP8
+ARI,Carson Beck,238-262,ATL,8,BAL,21,BUF,7,1-Jahmyr Gibbs,35-Ladd McConkey,72-Parker Washington,111-Kenny Gainwell,153-Pittsburgh Steelers,198-Dallas Cowboys,229-Chimere Dike,249-Max Klare
+ATL,Daniel Jones,188-212,BAL,15,BUF,27,CAR,32,3-Bijan Robinson,36-Tee Higgins,73-Harold Fannin Jr.,112-Quentin Johnston,156-Minnesota Vikings,199-Caleb Douglas,230-Greg Dulcich,249-Darnell Mooney
+BAL,Lamar Jackson,19-43,BUF,29,CAR,16,CHI,1,4-Ja'Marr Chase,38-Tetairoa McMillan,75-Brian Thomas Jr.,114-Josh Downs,158-Jacksonville Jaguars,202-Tre Tucker,230-Germie Bernard,250-Michael Trigg
+BUF,Josh Allen,8-32,CAR,6,CHI,8,CIN,19,4-Puka Nacua,38-Emeka Egbuka,75-DK Metcalf,114-Denver Broncos,160-Ja'Kobi Lane,202-Emmett Johnson,230-Tre' Harris,250-Emanuel Wilson
+CAR,Bryce Young,214-238,CHI,7,CIN,29,CLE,1,5-Christian McCaffrey,39-Colston Loveland,77-Marvin Harrison Jr.,115-Jacory Croskey-Merritt,160-Brenton Strange,204-Keenan Allen,231-Ryan Flournoy,251-Brandon Aiyuk
+CHI,Caleb Williams,59-83,CIN,32,CLE,21,DAL,14,7-Jaxon Smith-Njigba,40-Cam Skattebo,78-Rhamondre Stevenson,117-Jordyn Tyson,163-T.J. Hockenson,206-Terrance Ferguson,231-James Conner,251-Colby Parkinson
+CIN,Joe Burrow,40-64,CLE,26,DAL,17,DEN,23,7-Jonathan Taylor,42-Zay Flowers,80-George Kittle,119-Dallas Goedert,165-Jonah Coleman,206-Green Bay Packers,231-Adonai Mitchell,253-Calvin Ridley
+CLE,Shedeur Sanders,224-248,DAL,23,DEN,25,DET,5,9-Amon-Ra St. Brown,42-Travis Etienne Jr.,81-Chuba Hubbard,121-KC Concepcion Jr.,166-Tyjae Spears,209-Dylan Sampson,232-Theo Johnson,267-Cleveland Browns
+DAL,Dak Prescott,64-88,DEN,22,DET,6,GBP,19,10-James Cook III,44-Bucky Irving,82-Courtland Sutton,121-Wan'Dale Robinson,166-Alvin Kamara,210-Braelon Allen,232-Tampa Bay Buccaneers,270-Tennessee Titans
+DEN,Bo Nix,104-128,DET,19,GBP,30,HOU,10,10-CeeDee Lamb,45-Jaylen Waddle,83-RJ Harvey,124-Philadelphia Eagles,168-Travis Hunter,210-Jalen McMillan,233-Rashod Bateman,273-Arizona Cardinals
+DET,Jared Goff,119-143,GBP,20,HOU,2,IND,24,11-Saquon Barkley,46-Garrett Wilson,84-Tony Pollard,125-Matthew Golden,168-Detroit Lions,212-Zachariah Branch,233-Cade Otton,279-Las Vegas Raiders
+GBP,Jordan Love,146-170,HOU,24,IND,30,JAC,28,12-Justin Jefferson,47-David Montgomery,85-Los Angeles Rams,126-Mark Andrews,170-Denzel Boston,212-Devin Neal,233-Gunnar Helm,282-New York Jets
+HOU,C.J. Stroud,187-211,IND,6,JAC,26,KCC,32,14-De'Von Achane,48-Tyler Warren,86-Rico Dowdle,128-Aaron Jones Sr.,172-Los Angeles Chargers,213-San Francisco 49ers,235-Keon Coleman,299-Miami Dolphins
+IND,,188-212,JAC,8,KCC,28,LAC,32,14-Chase Brown,49-D'Andre Swift,88-Michael Wilson,130-Jakobi Meyers,172-Kenyon Sadiq,214-Jaylin Noel,236-Antonio Williams,430-Austin Hooper
+JAC,Trevor Lawrence,90-114,KCC,26,LAC,17,LAR,27,16-Omarion Hampton,51-Davante Adams,89-Dalton Kincaid,130-Deebo Samuel Sr.,174-Brian Robinson Jr.,216-Kaleb Johnson,238-Kimani Vidal,530-Jaren Kanak
+KCC,Patrick Mahomes,98-122,LAC,31,LAR,2,LVR,15,17-Ashton Jeanty,51-Josh Jacobs,89-Travis Kelce,133-Romeo Doubs,175-Juwan Johnson,216-Buffalo Bills,238-Jack Bech,611-John Michael Gyllenborg
+LAC,Justin Herbert,71-95,LAR,9,LVR,4,MIA,7,17-A.J. Brown,53-DJ Moore,90-J.K. Dobbins,135-Xavier Worthy,175-Kaelon Black,217-Chicago Bears,238-Carolina Panthers,614-Jackson Hawes
+LAR,Matthew Stafford,82-106,LVR,28,MIA,31,MIN,10,18-Derrick Henry,54-Quinshon Judkins,93-Chris Godwin Jr.,136-Baltimore Ravens,176-Malik Washington,218-Malachi Fields,239-New York Giants,628-Dohnte Meyers
+LVR,Fernando Mendoza,189-213,MIA,31,MIN,15,NEP,8,20-Kenneth Walker III,55-Terry McLaurin,94-Makai Lemon,136-New England Patriots,178-Dalton Schultz,219-Indianapolis Colts,239-Eli Stowers,683-Joe Royer
+MIA,Malik Willis,195-219,MIN,30,NEP,31,NOS,17,20-Drake London,55-Luther Burden III,96-Houston Texans,137-MarShawn Lloyd,181-Cyrus Allen,220-Marvin Mims Jr.,239-Kaytron Allen,685-Lance Mason
+MIN,Kyler Murray,138-162,NEP,26,NOS,20,NYG,31,23-George Pickens,58-Sam LaPorta,97-Alec Pierce,138-De'Zhaun Stribling,182-Tank Bigsby,220-Kansas City Chiefs,240-Ted Hurst III,695-Miles Kitselman
+NEP,Drake Maye,35-59,NOS,26,NYG,28,NYJ,13,23-Brock Bowers,59-Jameson Williams,98-Jonathon Brooks,139-Mike Washington Jr.,184-Keaton Mitchell,222-Kyle Williams,240-Devaughn Vele,
+NOS,Tyler Shough,169-193,NYG,19,NYJ,18,PHI,1,24-Nico Collins,61-TreVeyon Henderson,99-Jake Ferguson,139-Rachaad White,184-Jalen Nailor,223-Ray Davis,240-Pat Freiermuth,
+NYG,Jaxson Dart,85-109,NYJ,3,PHI,10,PIT,30,26-Trey McBride,62-Jadarian Price,100-Blake Corum,141-Hunter Henry,187-Tyrone Tracy Jr.,224-David Njoku,241-Chris Bell,
+NYJ,Geno Smith,238-262,PHI,32,PIT,24,SEA,13,27-Kyren Williams,62-Bhayshul Tuten,102-Jordan Addison,142-Chris Rodriguez Jr.,188-AJ Barner,224-Mason Taylor,241-Cincinnati Bengals,
+PHI,Jalen Hurts,46-70,PIT,17,SEA,32,SFO,30,28-Jeremiyah Love,63-Mike Evans,103-Seattle Seahawks,143-Tyler Allgeier,188-Jerry Jeudy,226-Isaac TeSlaa,241-Jake Tonges,
+PIT,,188-212,SEA,32,SFO,28,TBB,3,28-Malik Nabers,65-Tucker Kraft,104-Stefon Diggs,145-Khalil Shakir,188-Chig Okonkwo,227-Pat Bryant,242-Elic Ayomanor,
+SEA,Sam Darnold,150-174,SFO,19,TBB,21,TEN,30,30-Rashee Rice,65-Rome Odunze,105-Isaiah Likely,146-Jalen Coker,191-Tank Dell,227-Nicholas Singleton,242-Christian Kirk,
+SFO,Brock Purdy,110-134,TBB,7,TEN,29,WAS,17,30-Chris Olave,67-Christian Watson,106-Michael Pittman Jr.,146-Woody Marks,192-Isiah Pacheco,228-Atlanta Falcons,242-Troy Franklin,
+TBB,Baker Mayfield,132-156,TEN,29,WAS,12,ARI,28,32-Javonte Williams,67-Kyle Pitts Sr.,108-Kyle Monangai,149-Zach Charbonnet,192-Omar Cooper Jr.,229-Jaydon Blue,244-Sean Tucker,
+TEN,Cam Ward,217-241,WAS,31,ARI,5,ATL,18,33-DeVonta Smith,70-Carnell Tate,108-Jayden Reed,151-Rashid Shaheed,195-Kayshon Boutte,229-Tory Horton,245-New Orleans Saints,
+WAS,Jayden Daniels,56-80,ARI,32,ATL,24,BAL,7,34-Breece Hall,70-Jaylen Warren,109-Jordan Mason,152-Oronde Gadsden,196-Cooper Kupp,229-Elijah Sarratt,248-Jaylen Wright,
