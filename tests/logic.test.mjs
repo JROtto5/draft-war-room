@@ -264,4 +264,9 @@ const mA = g('runMock(STRATS[0], 31337).mineIds.join(",")');
 const mB = g('runMock(STRATS[0], 31337).mineIds.join(",")');
 assert.strictEqual(mA, mB, "same seed reproduces the mock");
 
+// season defaults roll with the annual data swap (no hard-coded 2026)
+assert.strictEqual(g('nflKickoffDate(2026)'), "2026-09-10", "2026 opener");
+assert.strictEqual(g('nflKickoffDate(2027)'), "2027-09-09", "2027 opener: Thursday after Labor Day");
+assert.strictEqual(g('nflKickoffDate(2025)'), "2025-09-04", "2025 opener");
+
 console.log("logic.test OK — engine, snake, saturation, mocks, odds, rounds, injuries, utils, fuzz, story, sweep, sync, leagues, tiny-roster, seeds");

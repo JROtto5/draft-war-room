@@ -209,7 +209,7 @@ document.addEventListener("click", e=>{
     const h3 = hist3For(p);
     const txt = p.name+" ("+p.pos+" "+p.team+")\n"+storyOf(p)+"\n"+
       (h3.length?"Seasons: "+h3.map(x=>x[0]+": "+x[2]+" pts ("+p.pos+x[3]+")").join(" · ")+"\n":"")+
-      "2026 projection: "+p.proj+" · ADP "+(p.adp||"—");
+      (Number(LAST_SEASON)+1)+" projection: "+p.proj+" · ADP "+(p.adp||"—");
     navigator.clipboard.writeText(txt).then(()=>toast("📋 One-pager copied"));
     return;
   }
