@@ -710,7 +710,7 @@ function renderBest(){
     const hurtN = myIds().map(id=>byIdH[id]).filter(Boolean).filter(p2=>injuryOf(p2)).length;
     const st = quickStandings();
     const myRank = st.rows.findIndex(r=>r.s===st.mySlot)+1;
-    const kick = new Date((S.settings.seasonStart||"2026-09-10")+"T20:20");
+    const kick = new Date((S.settings.seasonStart||nflKickoffDate(Number(LAST_SEASON)+1))+"T20:20");
     const kd = Math.ceil((kick.getTime()-Date.now())/86400000);
     hero.innerHTML = '<div class="toppick">'+
       '<div class="tag">🏟 SEASON HQ'+(kd>0?' · 🏈 kickoff in '+kd+'d':'')+'</div>'+
@@ -1390,3 +1390,12 @@ function renderHeader(){
 
 
 window.__mod = window.__mod || []; window.__mod.push("views.js");
+
+/* NFL opening night = the Thursday after Labor Day (first Monday of September). Used when no season
+   start is set, so the countdown rolls to the next season with the annual data swap (LAST_SEASON). */
+function nflKickoffDate(year){
+  const d = new Date(Date.UTC(year, 8, 1));
+  while(d.getUTCDay()!==1) d.setUTCDate(d.getUTCDate()+1);   // Labor Day
+  d.setUTCDate(d.getUTCDate()+3);                              // Thursday
+  return d.toISOString().slice(0,10);
+}
