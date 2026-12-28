@@ -1310,6 +1310,10 @@ async function importCompletedDraft(auto){
     }
     if(!did){ if(!auto) toast("Set a Sleeper league or draft ID in Settings first", {warn:true}); return false; }
     const dr = await (await fetch(SYNC.base+"/draft/"+did)).json();
+    if(dr && dr.season && Number(dr.season) !== Number(LAST_SEASON)+1){          // a saved ID from last year's draft
+      if(!auto) toast("That Sleeper draft is from "+dr.season+" — paste the "+(Number(LAST_SEASON)+1)+" draft ID in Settings", {warn:true});
+      return false;
+    }
     if(auto && dr.status!=="complete") return false;
     const picks = await (await fetch(SYNC.base+"/draft/"+did+"/picks")).json();
     if(!Array.isArray(picks) || !picks.length) throw 0;
@@ -1564,7 +1568,7 @@ function openCard(id){
     }
     add("PPR pts", L&&L[10], p.proj, true);
     add("PPG", L&&L[0]?L[10]/L[0]:null, PR&&PR[0]?p.proj/PR[0]:null, true);
-    tbl = '<table class="stattbl"><tr><th></th><th>'+LAST_SEASON+'</th><th>\u201926 proj</th></tr>'+rows.join("")+'</table>';
+    tbl = '<table class="stattbl"><tr><th></th><th>'+LAST_SEASON+'</th><th>\u2019'+String(Number(LAST_SEASON)+1).slice(2)+' proj</th></tr>'+rows.join("")+'</table>';
   }
   const hw = hometownOf(p), ci = collegeInfo(p), h3 = hist3For(p), fav = isFav(p), cons = consistencyOf(p);
   const stars = playoffStars(p.team);
@@ -1576,7 +1580,7 @@ function openCard(id){
     '<span class="h3bar"><span class="h3fill" style="width:'+Math.round(pts/maxPts*100)+'%"></span></span>'+
     '<span class="h3v mono">'+pts.toFixed(1)+'</span><span class="h3x dimtxt">'+extra+'</span></div>';
   const histBars = h3.map(x=>barRow(String(x[0]), x[2], (x[3]?p.pos+x[3]+" · ":"")+x[1]+" gm"+(x[1]<14?" 🩹":""))).join("")+
-    barRow("'26*", p.proj, "projected");
+    barRow("'"+String(Number(LAST_SEASON)+1).slice(2)+"*", p.proj, "projected");
   let trendLine = "";
   if(h3.length>=2){
     if(p.pos==="QB"){
