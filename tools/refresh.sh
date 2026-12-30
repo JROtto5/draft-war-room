@@ -14,6 +14,10 @@ PROJ="${1:?usage: refresh.sh <projections.csv> <team-board.csv> [last-season]}"
 BOARD="${2:?need the team board csv too}"
 SEASON="${3:-$(($(date +%Y) - 1))}"
 
+# 0. preflight the two CSVs (columns, depth per position, team codes, ADP cells) before touching
+#    the cache or data.js: a bad export fails here in a second, with the fix spelled out
+python3 tools/enrich.py --proj "$PROJ" --board "$BOARD" --season "$SEASON" --check
+
 # the baked Sleeper league/draft IDs (season.js) are per draft year: say so loudly if they are last year's
 DRAFT=$((SEASON + 1))
 IDS=$(grep -o 'DEFAULT_IDS_SEASON = [0-9]*' season.js | grep -o '[0-9]*$' || echo "?")
@@ -21,8 +25,8 @@ if [[ "$IDS" != "$DRAFT" ]]; then
   echo
   echo "⚠️  season.js DEFAULT_* Sleeper IDs are for the $IDS draft, not $DRAFT."
   echo "   The site will NOT auto-wire them (Settings → paste the league/draft ID still works)."
-  echo "   To bake in the $DRAFT IDs: update DEFAULT_LEAGUE, DEFAULT_DRAFT, DEFAULT_SLOT2RID,"
-  echo "   DEFAULT_ROSTER_ID and set DEFAULT_IDS_SEASON = $DRAFT (see AUGUST_2027.md)."
+  echo "   To bake in the $DRAFT IDs once Sleeper has renewed the league and set the draft order:"
+  echo "     python3 tools/sleeper-ids.py --season $DRAFT --write     (see AUGUST_2027.md step 3)"
 fi
 
 rm -rf tools/.cache   # force fresh Sleeper/ESPN pulls (rosters, stats, injuries)

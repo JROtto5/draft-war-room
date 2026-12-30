@@ -23,7 +23,7 @@ function anyProxy() {
 const ctx = {
   console, JSON, Math, Array, Object, String, Number, parseFloat, parseInt,
   isNaN, setTimeout: () => 0, clearTimeout: () => {},
-  document: anyProxy(), localStorage: anyProxy(), navigator: anyProxy(),
+  document: anyProxy(), localStorage: {getItem:()=>null,setItem:()=>{},removeItem:()=>{},clear:()=>{},key:()=>null,length:0} /* empty store: no "load failed" noise */, navigator: anyProxy(),
   location: { protocol: "file:", search: "", hash: "" }, window: {}, alert: () => {}, confirm: () => false,
   prompt: () => null, requestAnimationFrame: () => 0, MutationObserver: anyProxy(),
   matchMedia: () => ({ matches: false, addEventListener: () => {} }),

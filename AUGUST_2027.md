@@ -18,7 +18,7 @@ Sleeper and ESPN player data (rosters, stats, injuries, headshots, schedule and 
 These are the columns the code reads. `tests/fixtures/dummy-*.csv` are working examples.
 
 - **Projections:** `PLAYER,TEAM,POS,G,PAYDS,PATD,INT,RUYDS,RUTD,TAR,REC,REYDS,RETD,PPR,HALF`
-  - Team codes are in the FantasyPros style (`SFO GBP KCC NEP NOS TBB LVR JAC`, the rest standard).
+  - Team codes are in the FantasyPros style (`SFO GBP KCC NEP NOS TBB LVR JAC`, the rest standard). Standard codes (`SF GB KC …`, `WSH`, `LA`) are converted automatically.
   - `POS` is one of `QB RB WR TE DST`.
   - `PPR` and `HALF` are season totals with 4-pt pass TDs; the script adds +2 × `PATD` for the league's 6-pt passing TDs.
 - **Team board:** one row per team, `TEAM,QUARTERBACK,QBRANGE,W15,15RK,W16,16RK,W17,17RK`, plus any number of extra columns.
@@ -29,14 +29,28 @@ These are the columns the code reads. `tests/fixtures/dummy-*.csv` are working e
 
 ```bash
 cd ~/fantasy-draft
-git worktree add /tmp/wr-rehearsal HEAD && cd /tmp/wr-rehearsal
-cp -r ~/fantasy-draft/node_modules .
-python3 tools/make-dummy-csv.py                 # writes tests/fixtures/dummy-*.csv from Sleeper
-./tools/refresh.sh tests/fixtures/dummy-proj.csv tests/fixtures/dummy-board.csv 2025
-cd ~/fantasy-draft && git worktree remove --force /tmp/wr-rehearsal
+tools/rehearse.sh                 # throwaway worktree + dummy CSVs + refresh.sh + every suite, then cleans up
+tools/rehearse.sh --keep          # same, but keeps the worktree and prints how to serve and look at it
+tools/rehearse.sh --fresh-dummy   # regenerate tests/fixtures/dummy-*.csv from Sleeper first
 ```
 
-Never commit a `data.js` built from the dummy CSVs.
+It rehearses the committed `HEAD` and never touches this checkout's `data.js`. Until ESPN publishes the next schedule it uses `--season 2025` (the 2026 draft); in August 2027 run `tools/rehearse.sh --season 2026` once ESPN has the 2027 schedule.
+
+### Check the real CSVs before anything else
+
+```bash
+python3 tools/enrich.py --proj ~/Downloads/proj2027.csv --board ~/Downloads/board2027.csv --check
+```
+
+This takes about a second and uses no network. It prints `inputs OK: … projections (QB … RB … WR … TE … DST …), … ADP cells, 32 teams`. Otherwise it tells you exactly what is wrong:
+
+- a missing column, with the headers it did find
+- the two files passed in the wrong order
+- too few players at a position for a 12-team board
+- unknown team codes
+- too few `12-Josh Allen` ADP cells
+
+`refresh.sh` runs the same check first, so a bad export never clears the cache or touches `data.js`. Spreadsheet quirks are fine: a BOM, lower-case headers, and standard team codes (`SF GB KC NE NO TB LV JAX WSH`) are mapped automatically.
 
 ## 1. Pre-flight (May–July)
 
@@ -53,6 +67,7 @@ git checkout -b data-2027
 
 This does the following:
 
+- Checks both CSVs (the `--check` above) and stops before changing anything if they need fixing.
 - Clears `tools/.cache`.
 - Rebuilds `data.js` with `LAST_SEASON = "2026"`. The kickoff countdown, "'27 proj" labels, history windows and one-pager year all follow from that.
 - Bumps the service-worker cache.
@@ -68,13 +83,20 @@ Review with `git diff --stat` and `git diff tests/goldens.json`.
 
 ## 3. Sleeper IDs (`season.js`, "One-tap Season Mode" block)
 
-```js
-const DEFAULT_LEAGUE  = "<2027 league id>";
-const DEFAULT_DRAFT   = "<2027 draft id>";
-const DEFAULT_SLOT2RID = { ... };   // draft slot -> roster_id, from GET https://api.sleeper.app/v1/draft/<draft id> (slot_to_roster_id)
-const DEFAULT_ROSTER_ID = <your roster_id>;
-const DEFAULT_IDS_SEASON = 2027;
+Once Sleeper has renewed the league and the draft order is set:
+
+```bash
+python3 tools/sleeper-ids.py --season 2027           # finds the renewed league, prints the block + sanity checks
+python3 tools/sleeper-ids.py --season 2027 --write   # patches season.js
 ```
+
+The script finds the 2027 league through Sleeper's `previous_league_id` link to the current `DEFAULT_LEAGUE`. It fills in `DEFAULT_LEAGUE`, `DEFAULT_DRAFT`, `DEFAULT_SLOT2RID`, `DEFAULT_ROSTER_ID` and `DEFAULT_IDS_SEASON`. It prints your draft slot, and it warns when:
+
+- the draft order isn't set yet,
+- you have no roster yet,
+- Sleeper's 6-pt pass TD, full-PPR, superflex slots or 12-team settings changed. The projections assume those; the script never edits scoring.
+
+If it can't tell which league is the right one, it lists them and you pass `--league <id>`.
 
 Until `DEFAULT_IDS_SEASON` matches the draft year, the site won't pre-wire the old IDs. Draft import also refuses any draft whose Sleeper `season` isn't the current draft year, so last year's picks can't load onto the new board. Pasting an ID in Settings always works.
 
