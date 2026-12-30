@@ -129,6 +129,65 @@ def f(row, col):
     try: return float(row.get(col) or 0)
     except ValueError: return 0.0
 
+
+# ---------- input preflight: fail fast, with a fix-it message, before any network or cache work ----------
+PROJ_REQUIRED = ["PLAYER","TEAM","POS","G","PAYDS","PATD","INT","RUYDS","RUTD","TAR","REC","REYDS","RETD","PPR","HALF"]
+BOARD_REQUIRED = ["TEAM","QUARTERBACK","QBRANGE","W15","15RK","W16","16RK","W17","17RK"]
+# standard / ESPN / Sleeper team codes -> the FantasyPros codes the app is keyed on
+TEAM_ALIASES = {"SF":"SFO","GB":"GBP","KC":"KCC","NE":"NEP","NO":"NOS","TB":"TBB","LV":"LVR","JAX":"JAC",
+                "WSH":"WAS","LA":"LAR","OAK":"LVR","SD":"LAC","STL":"LAR"}
+POS_ALIASES = {"DEF":"DST","D/ST":"DST","DST":"DST","D":"DST"}
+MIN_PER_POS = {"QB":24,"RB":48,"WR":60,"TE":20,"DST":24}     # a 12-team superflex board needs at least this deep a pool
+MIN_ADP_CELLS = 120
+
+def read_csv(path):
+    """DictReader with BOM-proof, case/whitespace-insensitive headers (spreadsheet exports vary)."""
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        rows = list(csv.DictReader(fh))
+    return [{(k or "").strip().upper(): (v.strip() if isinstance(v, str) else v) for k, v in r.items()} for r in rows]
+
+def team_code(t):
+    t = re.sub(r"<[^>]+>", "", t or "").strip().upper()
+    return TEAM_ALIASES.get(t, t)
+
+def preflight(proj_path, board_path):
+    """Return a list of problems (empty = good) plus a one-line summary."""
+    probs = []
+    for label, path in (("projections", proj_path), ("team board", board_path)):
+        if not os.path.isfile(path): probs.append(f"{label} CSV not found: {path}")
+    if probs: return probs, ""
+    proj, board = read_csv(proj_path), read_csv(board_path)
+    ph = set(proj[0].keys()) if proj else set()
+    bh = set(board[0].keys()) if board else set()
+    if set(BOARD_REQUIRED) <= ph and not set(PROJ_REQUIRED) <= ph:
+        probs.append("the first CSV looks like the TEAM BOARD; the order is: refresh.sh <projections.csv> <team-board.csv>")
+        return probs, ""
+    miss = [c for c in PROJ_REQUIRED if c not in ph]
+    if miss: probs.append(f"projections CSV is missing column(s) {', '.join(miss)} (has: {', '.join(sorted(ph)) or 'nothing'})")
+    missb = [c for c in BOARD_REQUIRED if c not in bh]
+    if missb: probs.append(f"team board CSV is missing column(s) {', '.join(missb)} (has: {', '.join(sorted(bh)[:20]) or 'nothing'})")
+    if probs: return probs, ""
+    counts, bad_team, bad_pts = {}, set(), []
+    for r in proj:
+        if not r.get("PLAYER"): continue
+        pos = POS_ALIASES.get((r.get("POS") or "").upper(), (r.get("POS") or "").upper())
+        counts[pos] = counts.get(pos, 0) + 1
+        if team_code(r.get("TEAM")) not in T2ESPN: bad_team.add(r.get("TEAM") or "(blank)")
+        try: float(r["PPR"]); float(r["HALF"])
+        except (TypeError, ValueError): bad_pts.append(r["PLAYER"])
+    thin = [f"{p} {counts.get(p,0)}/{n}" for p, n in MIN_PER_POS.items() if counts.get(p, 0) < n]
+    if thin: probs.append("projections CSV is too thin for a 12-team board (have/need): " + ", ".join(thin))
+    if bad_team: probs.append("unknown team code(s) in projections: " + ", ".join(sorted(bad_team)[:12]))
+    if len(bad_pts) > 10: probs.append(f"{len(bad_pts)} projection rows have a non-numeric PPR/HALF (e.g. {', '.join(bad_pts[:3])})")
+    txt = open(board_path, encoding="utf-8-sig").read()
+    cells = len(re.findall(r"(\d{1,3})-([A-Za-z.'\u2019\- ]+?)(?:<|\"|,|$)", txt, re.M))
+    if cells < MIN_ADP_CELLS: probs.append(f"team board CSV has only {cells} ADP cells shaped like '12-Josh Allen' (need {MIN_ADP_CELLS}+)")
+    teams = {team_code(r.get("TEAM")) for r in board} & set(T2ESPN)
+    if len(teams) < 32: probs.append(f"team board CSV covers {len(teams)}/32 teams (missing: {', '.join(sorted(set(T2ESPN)-teams)[:8])})")
+    summary = (f"inputs OK: {sum(counts.values())} projections (" + " ".join(f"{p} {counts.get(p,0)}" for p in MIN_PER_POS)
+               + f"), {cells} ADP cells, {len(teams)} teams")
+    return probs, summary
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--proj", required=True)
@@ -136,14 +195,23 @@ def main():
     ap.add_argument("--season", default="2025")
     ap.add_argument("--out", default=os.path.join(ROOT, "data.js"))
     ap.add_argument("--keep-kickers", action="store_true")
+    ap.add_argument("--check", action="store_true", help="validate the two CSVs and exit (no network, no writes)")
     args = ap.parse_args()
+
+    probs, summary = preflight(args.proj, args.board)
+    if probs:
+        sys.exit("ERROR: input CSVs need fixing (data.js left unchanged):\n  - " + "\n  - ".join(probs)
+                 + "\n  See AUGUST_2027.md, 'CSV format', and tests/fixtures/dummy-*.csv for working examples.")
+    print(summary)
+    if args.check: return
 
     # ---------- projections ----------
     players, proj26 = [], {}
-    for row in csv.DictReader(open(args.proj)):
+    for row in read_csv(args.proj):
         name = (row.get("PLAYER") or "").strip()
         if not name: continue
-        team, pos = row["TEAM"].strip(), row["POS"].strip()
+        team = team_code(row["TEAM"])
+        pos = POS_ALIASES.get(row["POS"].upper(), row["POS"].upper())
         try: ppr, half = float(row["PPR"]), float(row["HALF"])
         except (ValueError, KeyError): continue
         patd = f(row, "PATD")
@@ -163,14 +231,14 @@ def main():
     players = sorted(best.values(), key=lambda p: -p["ppr"])
 
     # ---------- board: ADP, playoff weeks, team QBs ----------
-    txt = open(args.board).read()
+    txt = open(args.board, encoding="utf-8-sig").read()
     adp = {}
     for m in re.finditer(r"(\d{1,3})-([A-Za-z.'\u2019\- ]+?)(?:<|\"|,|$)", txt):
         v, nm = int(m.group(1)), norm(m.group(2))
         if len(nm) >= 4 and (nm not in adp or v < adp[nm]): adp[nm] = v
     psos, teamqb = {}, {}
-    for row in csv.DictReader(open(args.board)):
-        team = re.sub(r"<[^>]+>", "", row.get("TEAM") or "").strip()
+    for row in read_csv(args.board):
+        team = team_code(row.get("TEAM"))
         if not team or len(team) > 3: continue
         qb = (row.get("QUARTERBACK") or "").strip()
         if qb: teamqb[team] = qb
