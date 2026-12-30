@@ -336,8 +336,14 @@ document.addEventListener("click", e=>{
     ["fTargets","fStacks","fSurvive","fFallers","fHideHurt","showTaken"].forEach(id=>$("#"+id).checked=false);
     save(); renderTabs(); renderPool(); return;
   }
-  if(t.dataset.pick){ $("#cardOverlay").classList.remove("show"); return pickMine(t.dataset.pick); }
-  if(t.dataset.take){ $("#cardOverlay").classList.remove("show"); return markTaken(t.dataset.take); }
+  if(t.dataset.pick || t.dataset.take){
+    $("#cardOverlay").classList.remove("show");
+    // live-draft speed: after marking a searched-for player, empty the box for the next name
+    const sb = $("#search"), fromSearch = sb.value.trim() && t.closest("#poolBody");
+    const r = t.dataset.pick ? pickMine(t.dataset.pick) : markTaken(t.dataset.take);
+    if(fromSearch){ sb.value = ""; renderPool(); if(!matchMedia("(pointer:coarse)").matches) sb.focus({preventScroll:true}); }
+    return r;
+  }
   if(t.dataset.untake){ delete S.taken[t.dataset.untake]; for(let i=S.log.length-1;i>=0;i--){if(S.log[i].id===t.dataset.untake&&S.log[i].who==="other"){S.log.splice(i,1);break;}} return commit(); }
   if(t.dataset.drop) return dropMine(t.dataset.drop);
   if(t.dataset.edit) return editProj(t.dataset.edit);
@@ -1359,7 +1365,7 @@ new MutationObserver(muts=>{
     if(el.classList.contains("show") && el.classList.contains("overlay")){
       if(document.activeElement && !el.contains(document.activeElement)) window._modalOpener = document.activeElement;
       const f = el.querySelector("input:not([type=hidden]),select,textarea") || el.querySelector("button");
-      if(f && !el.contains(document.activeElement)) setTimeout(()=>f.focus(), 60);
+      if(f && !el.contains(document.activeElement)) setTimeout(()=>{ f.focus({preventScroll:true}); const md = el.querySelector(".modal"); if(md) md.scrollTop = 0; }, 60);   // open at the top, even when the first button is in the footer
     }
   }
 }).observe(document.body, {attributes:true, attributeFilter:["class"], subtree:true});
@@ -1400,7 +1406,11 @@ $("#csvBtn").addEventListener("click", ()=>{
 });
 
 /* Help modal */
-document.getElementById("fabSearch").addEventListener("click", ()=>{ $("#search").focus(); $("#search").scrollIntoView({block:"center"}); });
+document.getElementById("fabSearch").addEventListener("click", ()=>{   // park the search box just under the sticky header so results stay above the phone keyboard
+  const sb = $("#search"), hd = document.querySelector("header");
+  sb.style.scrollMarginTop = ((hd ? hd.getBoundingClientRect().height : 0) + 8) + "px";
+  sb.focus({preventScroll:true}); sb.scrollIntoView({block:"start"});
+});
 document.getElementById("fabInj").addEventListener("click", ()=>document.getElementById("injBtn").click());
 document.getElementById("fabUndo").addEventListener("click", undoLast);
 document.getElementById("changelogBtn").addEventListener("click", async ()=>{
