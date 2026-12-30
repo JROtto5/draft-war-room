@@ -137,8 +137,8 @@ async function myWeekData(force){                                               
 function startSitWhy(inn, out, w){                                              // #650
   const bits = [];
   if(out){
-    if(typeof BYES!=="undefined" && BYES[out.team]===w) bits.push(out.name.split(" ").slice(-1)[0]+" is on bye");
-    else { const e = injuryOf(out); if(e){ const sv = injSeverity(e.s); if(sv) bits.push(out.name.split(" ").slice(-1)[0]+" is "+sv.label.toLowerCase()); } }
+    if(typeof BYES!=="undefined" && BYES[out.team]===w) bits.push(surname(out.name)+" is on bye");
+    else { const e = injuryOf(out); if(e){ const sv = injSeverity(e.s); if(sv) bits.push(surname(out.name)+" is "+sv.label.toLowerCase()); } }
   }
   if(inn && inn.pos!=="DEF" && typeof SCHED!=="undefined" && SCHED[inn.team] && SCHED[inn.team][w]){
     const rk = defToughRank(SCHED[inn.team][w]);
@@ -391,7 +391,7 @@ function myWeekHtml(byId){
     const nick = (typeof nicknameOf==="function") ? nicknameOf(p) : null;
     const gsb = (typeof gsBadge==="function") ? gsBadge(p.team) : "";
     return '<span class="scpill" data-card="'+p.id+'" style="cursor:pointer" title="'+esc(p.name)+(nick?' — '+nick:'')+' — '+sl.wp+' proj">'+sl.lab+' '+
-      esc(p.name.split(" ").slice(-1)[0])+(nick?' <span style="color:var(--gold)" aria-hidden="true">★</span>':'')+(bye?' 🚫':'')+
+      esc(surname(p.name))+(nick?' <span style="color:var(--gold)" aria-hidden="true">★</span>':'')+(bye?' 🚫':'')+
       (gsb?' <span class="dimtxt" style="font-size:9px">'+gsb+'</span>':'')+(sv?' <span class="'+sv.cls+'">'+sv.code+'</span>':'')+
       ' <b class="mono">'+sl.wp+'</b></span>';
   }).join("")+'</div>';
@@ -445,14 +445,14 @@ function myWeekHtml(byId){
       .map(p=>({p, wp:weekProj(p,w)})).sort((a,b)=>b.wp-a.wp).slice(0,4);
     if(cands.length>1) h += '<div class="benchhead">🎲 Flex agonizer</div><div class="scarce">'+
       cands.map(x=>'<span class="scpill'+(x.p.id===flexSl.p.id?'" style="color:var(--green)':'')+'" data-card="'+x.p.id+'">'+
-        (x.p.id===flexSl.p.id?'✓ ':'')+esc(x.p.name.split(" ").slice(-1)[0])+' <b class="mono">'+x.wp+'</b>'+
+        (x.p.id===flexSl.p.id?'✓ ':'')+esc(surname(x.p.name))+' <b class="mono">'+x.wp+'</b>'+
         (x.p.id!==flexSl.p.id?' <span style="color:var(--dim)">−'+Math.round((flexSl.wp-x.wp)*10)/10+'</span>':'')+'</span>').join("")+'</div>';
   }
   // bye forecaster: the next 4 weeks of holes (#648)
   const grid = [];
   for(let fw=w+1; fw<=Math.min(14, w+4); fw++){
     const outByes = ids.map(id=>byId[id]).filter(Boolean).filter(p=>typeof BYES!=="undefined" && BYES[p.team]===fw);
-    if(outByes.length) grid.push('<span class="scpill">W'+fw+': '+outByes.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+'</span>');
+    if(outByes.length) grid.push('<span class="scpill">W'+fw+': '+outByes.map(p=>esc(surname(p.name))).join(", ")+'</span>');
   }
   if(grid.length) h += '<div class="benchhead">📆 Byes ahead</div><div class="scarce">'+grid.join("")+'</div>';
   if(typeof hqMondayLine==="function") h += hqMondayLine();                       // #727
@@ -797,8 +797,8 @@ async function renderWaivers(){
     (u.drop?' <span class="dimtxt">over '+esc(u.drop.name)+(dropHeat(u.drop)>1000?' ⚠grabbed fast':'')+'</span>':'')+
     ' <b style="color:var(--green)">+'+u.gain+'</b>/wk</span><span>'+bidHtml(u.add)+'</span></div>').join("");
   if(holes.length) h += '<div class="benchhead">📆 Bye-hole fixes</div>'+holes.slice(0,3).map(x=>
-    '<div class="sbply"><span>W'+x.w+' ('+x.out.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+' out)</span><span>'+
-    x.fills.map(p=>'<span class="scpill" data-card="'+p.id+'">'+esc(p.name.split(" ").slice(-1)[0])+' '+weekProj(p,x.w)+'</span>').join("")+'</span></div>').join("");
+    '<div class="sbply"><span>W'+x.w+' ('+x.out.map(p=>esc(surname(p.name))).join(", ")+' out)</span><span>'+
+    x.fills.map(p=>'<span class="scpill" data-card="'+p.id+'">'+esc(surname(p.name))+' '+weekProj(p,x.w)+'</span>').join("")+'</span></div>').join("");
   if(dst.length) h += '<div class="benchhead">🛡 DEF streamer (next 2 weeks)</div><div class="scarce">'+
     dst.map(x=>'<span class="scpill" data-card="'+x.p.id+'">'+esc(x.p.team)+' D — soft '+x.soft+'/32</span>').join("")+'</div>';
   if(stash.length) h += '<div class="benchhead">🌱 Stash radar</div><div class="scarce">'+
@@ -1056,7 +1056,7 @@ async function renderTrades(){
       bl.sellHigh.map(r=>'<span class="scpill" data-card="'+r.p.id+'">'+esc(r.p.name)+' +'+r.diff+'/wk · keeper’val '+keeperValue(r.p)+'</span>').join("")+'</div>';
     h += '<div class="benchhead">🏷 My trade block (tap to toggle)</div><div class="scarce">'+
       rosterIds().map(id=>byId[id]).filter(Boolean).filter(p=>p.pos!=="DEF").map(p=>
-      '<span class="scpill" data-block="'+p.id+'" style="cursor:pointer'+(block.includes(p.id)?';color:var(--gold)':'')+'">'+esc(p.name.split(" ").slice(-1)[0])+(block.includes(p.id)?' 🏷':'')+'</span>').join("")+'</div>';
+      '<span class="scpill" data-block="'+p.id+'" style="cursor:pointer'+(block.includes(p.id)?';color:var(--gold)':'')+'">'+esc(surname(p.name))+(block.includes(p.id)?' 🏷':'')+'</span>').join("")+'</div>';
     h += '<div class="benchhead">📝 Note on '+esc(ridName(sel.rid))+'</div><textarea id="trNote" rows="2" style="width:100%">'+esc(notesGet()[sel.rid]||"")+'</textarea>';
     h += '</div>';
     return h;
@@ -1280,10 +1280,10 @@ function seasonTicker(){                                                        
   md.me.starters.filter(Boolean).forEach(id=>{
     const p = byId[id]; if(!p) return;
     const got = +md.me.ppts[inv[id]] || 0;
-    items.push('<span class="tk'+(got>=15?' steal':'')+'">'+esc(p.name.split(" ").slice(-1)[0])+' '+got.toFixed(1)+'</span>');
+    items.push('<span class="tk'+(got>=15?' steal':'')+'">'+esc(surname(p.name))+' '+got.toFixed(1)+'</span>');
   });
   const mm = mnfMath();
-  if(mm && mm.behind>0 && mm.meLeft.length) items.push('<span class="tk reach">need '+mm.per+'/player from '+mm.meLeft.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+'</span>');
+  if(mm && mm.behind>0 && mm.meLeft.length) items.push('<span class="tk reach">need '+mm.per+'/player from '+mm.meLeft.map(p=>esc(surname(p.name))).join(", ")+'</span>');
   const html = items.join('<span class="tksep">◆</span>');
   if(tk.dataset.h === String(items.length)+html.length) return;
   tk.dataset.h = String(items.length)+html.length;
@@ -1901,13 +1901,13 @@ async function renderGamePlan(){                                                
     .map(p=>({p, sos:rosSos(p)})).sort((a,b)=>b.sos-a.sos);
   h += '<div class="benchhead">📅 Rest-of-season schedule (soft → brutal)</div><div class="scarce">'+
     ros.map(x=>'<span class="scpill" data-card="'+x.p.id+'" style="color:var(--'+(x.sos>=20?'green':x.sos<=12?'red':'text')+')">'+
-    esc(x.p.name.split(" ").slice(-1)[0])+' '+x.sos+'</span>').join("")+'</div>';
+    esc(surname(x.p.name))+' '+x.sos+'</span>').join("")+'</div>';
   const eaters = rosterIds().map(id=>byId[id]).filter(Boolean).filter(p=>p.pos!=="DEF" && playoffStars(p.team)>=4);
-  if(eaters.length) h += '<div class="benchhead">🏆 Built for weeks 15–17: '+eaters.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+' eat in the playoffs</div>';
+  if(eaters.length) h += '<div class="benchhead">🏆 Built for weeks 15–17: '+eaters.map(p=>esc(surname(p.name))).join(", ")+' eat in the playoffs</div>';
   const holes = byeFillFinder(rosterIds(), byId, freeAgents());
   if(holes.length) h += '<div class="benchhead">📆 Bye master plan</div>'+holes.slice(0,3).map(x=>
-    '<div class="sbply"><span>W'+x.w+': '+x.out.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+' out</span><span>'+
-    x.fills.slice(0,2).map(p=>'<span class="scpill" data-card="'+p.id+'">'+esc(p.name.split(" ").slice(-1)[0])+'</span>').join("")+'</span></div>').join("");
+    '<div class="sbply"><span>W'+x.w+': '+x.out.map(p=>esc(surname(p.name))).join(", ")+' out</span><span>'+
+    x.fills.slice(0,2).map(p=>'<span class="scpill" data-card="'+p.id+'">'+esc(surname(p.name))+'</span>').join("")+'</span></div>').join("");
   h += '</div>';
   ov.innerHTML = h;
   document.body.appendChild(ov);

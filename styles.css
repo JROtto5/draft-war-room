@@ -59,7 +59,7 @@ header{
 
 /* ---------- Layout ---------- */
 .wrap{display:grid; grid-template-columns:340px 1fr 320px; gap:16px; padding:16px 20px; max-width:1800px; margin:0 auto}
-@media (max-width:1250px){ .wrap{grid-template-columns:300px 1fr} .right{grid-column:1 / -1} }
+@media (max-width:1399px){ .wrap{grid-template-columns:300px 1fr} .right{grid-column:1 / -1} }   /* 3 panels only when the pool table fits */
 @media (max-width:900px){
   .wrap{grid-template-columns:1fr; padding:10px; gap:10px}
   header{padding:10px 12px; gap:8px}
@@ -306,13 +306,22 @@ body.compact .barow{padding:4px 6px}
 body.compact .myp{padding:4px 6px}
 body.compact tbody tr{contain-intrinsic-height:30px}
 body.compact .avatar{width:18px!important; height:18px!important}
+/* mid widths (3-panel laptop layouts): drop # and Edge so ✓ MINE / ✕ taken never scroll out of view */
+/* column hiding is scoped to the player pool (#poolTable): unscoped, it also blanked the first/4th/7th… column
+   of every other table (standings #, needs-matrix team names, …) */
+@media (min-width:641px) and (max-width:1560px){
+  #poolTable th:nth-child(1),#poolTable td:nth-child(1):not([colspan]),#poolTable th:nth-child(8),#poolTable td:nth-child(8){display:none}
+}
+@media (min-width:641px) and (max-width:1100px){ .act{flex-direction:column; align-items:stretch; gap:4px} #poolTable td,#poolTable th{padding-left:6px; padding-right:6px} #poolTable th:nth-child(7),#poolTable td:nth-child(7){display:none} }
 /* #49 phone layout: drop #, team, ADP, Edge, Rd columns */
 @media (max-width:640px){
-  th:nth-child(1),td:nth-child(1),th:nth-child(4),td:nth-child(4),
-  th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8),
-  th:nth-child(9),td:nth-child(9){display:none}
+  #poolTable th:nth-child(1),#poolTable td:nth-child(1):not([colspan]),#poolTable th:nth-child(4),#poolTable td:nth-child(4),
+  #poolTable th:nth-child(7),#poolTable td:nth-child(7),#poolTable th:nth-child(8),#poolTable td:nth-child(8),
+  #poolTable th:nth-child(9),#poolTable td:nth-child(9){display:none}   /* :not([colspan]) keeps tier dividers + the empty state visible */
   table{min-width:0}
   .act .undo1[data-dnd]{display:none}
+  #poolTable td,#poolTable th{padding-left:5px; padding-right:5px}
+  .act{flex-direction:column; align-items:stretch; gap:4px}
 }
 .stackrow{background:rgba(255,201,77,.04)}
 th[data-sort]:focus-visible{outline:2px solid var(--green); outline-offset:-2px}
@@ -369,9 +378,9 @@ th[data-sort]:focus-visible{outline:2px solid var(--green); outline-offset:-2px}
 .locknote{margin-top:16px; font-size:10.5px; color:var(--faint)}
 .lockbox.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-body.hidecol-adp th:nth-child(7),body.hidecol-adp td:nth-child(7){display:none}
-body.hidecol-edge th:nth-child(8),body.hidecol-edge td:nth-child(8){display:none}
-body.hidecol-rd th:nth-child(9),body.hidecol-rd td:nth-child(9){display:none}
+body.hidecol-adp #poolTable th:nth-child(7),body.hidecol-adp #poolTable td:nth-child(7){display:none}
+body.hidecol-edge #poolTable th:nth-child(8),body.hidecol-edge #poolTable td:nth-child(8){display:none}
+body.hidecol-rd #poolTable th:nth-child(9),body.hidecol-rd #poolTable td:nth-child(9){display:none}
 /* round 8 */
 .ptab sup{font-size:8px; margin-left:3px; opacity:.75}
 mark{background:rgba(255,201,77,.35); color:inherit; border-radius:2px; padding:0 1px}
@@ -485,6 +494,7 @@ body:has(#clockTakeover) #cmdStrip, body:has(#clockTakeover) #ticker{display:non
   .tkogrid{grid-template-columns:1fr; max-width:420px}
   .tkopick{padding:15px; font-size:15px}
   .tkohint{display:none}
+  .tkohead{font-size:15px; gap:8px 10px; flex-wrap:wrap; justify-content:center; text-align:center; margin-bottom:12px}
 }
 #cmdStrip .cmd:active{transform:scale(.95); transition:transform .06s}
 .coachbox{animation:coachIn .45s both}
@@ -518,7 +528,7 @@ body:has(#clockTakeover) #cmdStrip, body:has(#clockTakeover) #ticker{display:non
 .h3fill{display:block; height:100%; background:linear-gradient(90deg,var(--green-dim),var(--green)); border-radius:6px}
 .h3v{width:48px; text-align:right; font-size:11px}
 .h3x{width:110px; font-size:10px; text-align:right}
-@media (max-width:640px){ #cardOverlay .modal{width:100vw; height:100vh; max-height:100vh; border-radius:0} }
+@media (max-width:640px){ #cardOverlay .modal{width:100vw; height:100vh; max-height:100vh; border-radius:0} #cardOverlay .modal .foot{position:sticky; bottom:0; z-index:2; background:var(--panel); padding-bottom:max(14px, env(safe-area-inset-bottom))} }   /* full-screen card: Close always in thumb reach */
 /* round 15-16: personalization */
 .avatar.ph.posQB{box-shadow:inset 0 0 0 2px var(--qb)} .avatar.ph.posRB{box-shadow:inset 0 0 0 2px var(--rb)}
 .avatar.ph.posWR{box-shadow:inset 0 0 0 2px var(--wr)} .avatar.ph.posTE{box-shadow:inset 0 0 0 2px var(--te)}
@@ -541,6 +551,8 @@ a.visually-hidden:focus{width:auto;height:auto;clip:auto;margin:0;white-space:no
 @media (max-width:700px){
   .pick,.kill,.undo1,.hbtn{min-height:44px; min-width:44px}
   .act{flex-wrap:wrap}
+  .balist .undo1[data-queue], .balist .rk{display:none}   /* phones: ✓/✕ fit beside the name (queue lives on the card + Q key) */
+  .balist .pick, .balist .kill{min-width:40px}
 }
 th[data-sort]:focus, tbody tr:focus-within, .barow:focus-visible{outline:2px solid var(--green); outline-offset:-2px}
 /* round 33 */
@@ -550,7 +562,7 @@ body.ultra tbody td{padding:2px 6px; font-size:11.5px}
 body.ultra tbody tr{contain-intrinsic-height:24px}
 body.ultra .avatar{display:none}
 @media (max-width:640px){
-  td:nth-child(2), th:nth-child(2){position:sticky; left:0; background:var(--panel); z-index:2}
+  #poolTable td:nth-child(2), #poolTable th:nth-child(2){position:sticky; left:0; background:var(--panel); z-index:2}
 }
 
 /* ---------- R39 scoreboard overlay (#655–#667) ---------- */
@@ -948,3 +960,8 @@ body.calm .rzstrip{animation:none}
 @media(max-width:700px){.consensus-sources{grid-template-columns:1fr;gap:6px}.consensus-sources>div{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;padding:9px 10px}.consensus-sources small{flex-basis:100%}.source-numbers{font-size:9px}}
 
 .consensus-method{font-size:11px;color:var(--dim);margin:10px 0}.consensus-method summary{cursor:pointer;color:var(--text)}
+
+/* 2027 polish: right-panel headers stay on one line ('MY ROSTER … 0 / 16' was wrapping) */
+.right .panel h2{white-space:nowrap}
+#rosCount{white-space:nowrap}
+@media (max-width:640px){ #toastWrap .toast:nth-last-child(n+3){display:none} }   /* phones: at most 2 toasts over the board */

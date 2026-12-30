@@ -85,7 +85,7 @@ async function refreshInjuries(silent){
         try{ new Notification("🩹 "+mineCh[0].p.name, {body:mineCh[0].s, icon:"icon-192.png", tag:"inj"}); }catch(e2){}
       } else if(mineCh.length>1){
         try{ new Notification("🩹 "+mineCh.length+" of your players changed status",
-          {body:mineCh.map(c=>c.p.name.split(" ").slice(-1)[0]+": "+c.s).join(" · ").slice(0,180), icon:"icon-192.png", tag:"inj"}); }catch(e2){}
+          {body:mineCh.map(c=>surname(c.p.name)+": "+c.s).join(" · ").slice(0,180), icon:"icon-192.png", tag:"inj"}); }catch(e2){}
       }
     }
     render();
@@ -124,7 +124,7 @@ async function refreshNews(){
   }catch(e){}
 }
 function newsFor(p){
-  const last = p.name.split(" ").slice(-1)[0];
+  const last = surname(p.name);
   return NEWS.list.find(n=>n.h.includes(p.name) || (last.length>4 && n.h.includes(last)));
 }
 
@@ -401,7 +401,7 @@ function renderPool(){
   if(ops.bye) rows = rows.filter(r=> String(byeOf(r.p.team))===ops.bye);
   if(ops.tier) rows = rows.filter(r=> String(tm[r.p.id])===ops.tier);
   if(ops.rookie) rows = rows.filter(r=> ((metaFor(r.p)||[])[1]===0) === (ops.rookie!=="no"));
-  if(!S.ui.showTaken && S.ui.pos!=="MINE") rows = rows.filter(r=> !r.taken && !(S.keepers[r.p.id] && !r.mine));
+  if(!S.ui.showTaken && S.ui.pos!=="MINE") rows = rows.filter(r=> !r.taken && !(r.mine && !q) && !(S.keepers[r.p.id] && !r.mine));   // your own picks live in My Roster / the MINE tab (a search still finds them to un-pick)
   if(S.ui.round!=="ALL"){
     let lo, hi;
     if(S.ui.round==="NEXT"){
@@ -470,7 +470,7 @@ function renderPool(){
       : r.taken
         ? '<button class="undo1" data-untake="'+r.p.id+'">↩ restore</button>'
         : '<button class="pick" data-pick="'+r.p.id+'">✓ MINE</button><button class="kill" data-take="'+r.p.id+'">✕ taken</button>'+
-          '<button class="undo1" data-dnd="'+r.p.id+'" title="'+(S.dnd[r.p.id]?"Allow drafting again":"Do not draft — hide from recommendations")+'" aria-label="Toggle do-not-draft">'+(S.dnd[r.p.id]?"↩":"🚫")+'</button>';
+          (S.dnd[r.p.id]?'<button class="undo1" data-dnd="'+r.p.id+'" title="Allow drafting again (on your do-not-draft list)" aria-label="Allow drafting again">↩</button>':'');   // 🚫 never: card, right-click menu or D key — keeps MINE/taken on screen
     let div = "";
     if(showTierDividers && tm[r.p.id]!==prevTier){
       div = '<tr class="tdiv"><td colspan="10">Tier '+tm[r.p.id]+'</td></tr>';
@@ -488,7 +488,11 @@ function renderPool(){
       '<td><span class="rd'+(curRd && !r.rd.ud && r.rd.rd<=curRd?" now":"")+'" title="'+(r.rd.est?"Estimated from projection rank (no market ADP)":"Expected round window from ADP")+'">'+r.rd.label+(S.settings.showBye && byeOf(r.p.team) ? ' <span class="dimtxt">B'+byeOf(r.p.team)+'</span>' : '')+'</span></td>'+
       '<td><div class="act">'+act+'</div></td></tr>';
     return rowCache[ck] = div + rowHtml;
-  }).join("") + (truncated ? '<tr><td colspan="10" style="text-align:center;padding:12px"><button class="undo1" data-showall="1">▾ show all '+fullLen+' players</button></td></tr>' : "") || '<tr><td colspan="10" class="empty">No players match the current filters.<br><br><button class="undo1" data-clearfilters="1">✕ Clear all filters</button></td></tr>';
+  }).join("") + (truncated ? '<tr><td colspan="10" style="text-align:center;padding:12px"><button class="undo1" data-showall="1">▾ show all '+fullLen+' players</button></td></tr>' : "") || '<tr><td colspan="10" class="empty">'+((()=>{   // a search for someone already off the board says so instead of "no match"
+        if(!q || q.length<2) return "";
+        const gone = allPlayers().filter(p2=>p2.name.toLowerCase().includes(q) && (S.taken[p2.id] || S.mine.includes(p2.id))).slice(0,3);
+        return gone.length ? gone.map(p2=>'<b>'+esc(p2.name)+'</b> is already '+(S.mine.includes(p2.id)?'on your roster':'off the board')+' <button class="undo1" data-'+(S.mine.includes(p2.id)?'drop':'untake')+'="'+p2.id+'">↩ '+(S.mine.includes(p2.id)?'un-pick':'restore')+'</button>').join("<br>")+'<br><br>' : "";
+      })())+'No available players match the current filters.<br><br><button class="undo1" data-clearfilters="1">✕ Clear all filters</button></td></tr>';
   if(tw) tw.scrollTop = scrollSave;
   $("#poolCount").textContent = (truncated ? rows.length+" of "+fullLen : rows.length) + " players";
   const pc = document.getElementById("presetChips");
@@ -615,7 +619,7 @@ document.addEventListener("mouseover", e=>{
       ((()=>{ const pin = window._pinned && idIndex()[window._pinned];
         if(!pin || pin.id===p.id) return "";
         const d5 = Math.round(p.proj - pin.proj);
-        return '<div style="margin-top:4px;border-top:1px dashed var(--line);padding-top:4px">vs 📌 '+esc(pin.name.split(" ").slice(-1)[0])+': <b style="color:'+(d5>=0?'var(--green)':'var(--red)')+'">'+(d5>0?'+':'')+d5+' proj</b></div>'; })())+'</div>';
+        return '<div style="margin-top:4px;border-top:1px dashed var(--line);padding-top:4px">vs 📌 '+esc(surname(pin.name))+': <b style="color:'+(d5>=0?'var(--green)':'var(--red)')+'">'+(d5>0?'+':'')+d5+' proj</b></div>'; })())+'</div>';
     const r2 = cell.getBoundingClientRect();
     el.style.left = Math.min(r2.left, innerWidth-300)+"px";
     el.style.top = (r2.bottom+6)+"px";
@@ -761,7 +765,7 @@ function renderBest(){
     {
       const nx = bsH.line.filter(sl=>sl.p).map(sl=>({p:sl.p, n:nextOpp(sl.p.team)})).filter(x=>x.n).slice(0,9);
       if(nx.length) hq += '<div class="benchhead">🗓 Next up</div><div class="scarce">'+
-        nx.map(x=>'<span class="scpill" title="'+esc(x.p.name)+'">'+esc(x.p.name.split(" ").slice(-1)[0])+' W'+x.n.w+' vs '+esc(x.n.opp)+'</span>').join("")+'</div>';
+        nx.map(x=>'<span class="scpill" title="'+esc(x.p.name)+'">'+esc(surname(x.p.name))+' W'+x.n.w+' vs '+esc(x.n.opp)+'</span>').join("")+'</div>';
     }
     const hqCfg = S.settings.hqWidgets || {};
     if(hqCfg.radar!==false && radar.length) hq += '<div class="benchhead">📡 Heating up ('+radarSrc+', trending)</div>'+
@@ -784,14 +788,15 @@ function renderBest(){
   }
   if(!top){ hero.innerHTML = '<div class="empty">Board is empty — nice draft!</div>'; $("#baList").innerHTML=""; return; }
   const p = top.p;
-  const why = top.why.length ? "▸ " + top.why.join("<br>▸ ") : "▸ best raw value on the board";
+  const why = top.why.length ? "▸ " + top.why.join("<br>▸ ") : "▸ best value on the board once needs, injuries and survival odds are weighed";
   const h = nextPickHorizon();
   let pickline = "";
   if(h){
     pickline = '<div class="pickline'+(h.onClock?' onclock':'')+'" data-picksync="1" title="Click to correct the current overall pick if the board drifted" style="cursor:pointer">Pick <b class="mono">#'+h.cur+'</b> on the clock'+
       (h.onClock ? ' — <b style="color:var(--green)">THAT\'S YOU, DRAFT NOW</b>' : '') +
-      ' · your next: <b class="mono">#'+h.mine0+'</b>'+(h.mine1?' then <b class="mono">#'+h.mine1+'</b>':'')+
-      (!h.onClock?' · <button class="undo1" data-simto="1" title="Let the engine make every CPU pick until your turn">⏩ sim to my pick</button>':'')+
+      (h.onClock ? (h.mine1?' · after this: <b class="mono">#'+h.mine1+'</b>':' · last pick')   // on the clock: "your next: #84" (= now) read like a typo
+                 : ' · your next: <b class="mono">#'+h.mine0+'</b>'+(h.mine1?' then <b class="mono">#'+h.mine1+'</b>':''))+
+      (!h.onClock?' <button class="undo1" data-simto="1" style="margin-left:4px" title="Let the engine make every CPU pick until your turn">⏩ sim to my pick</button>':'')+
       (S.ui.live?' · <button class="undo1" data-horn="1" title="Airhorn">📢</button><button class="undo1" data-siren="1" title="Steal siren">🚨</button>':'')+'</div>';
   }
   if(h && h.onClock && S.plan){
@@ -804,7 +809,7 @@ function renderBest(){
   const pred = predictNextPicks();
   if(pred){
     pickline += '<div class="pickline" style="margin-top:-4px;font-size:10.5px">🔮 '+slotEmoji(pred.slot)+' '+esc(slotName(pred.slot))+' likely takes: '+
-      pred.cand.map(x=>'<b>'+esc(x.p.name.split(" ").slice(-1)[0])+'</b> ('+x.p.pos+')').join(" or ")+'</div>';
+      pred.cand.map(x=>'<b>'+esc(surname(x.p.name))+'</b> ('+x.p.pos+')').join(" or ")+'</div>';
   }
   { // 👻 ghost chip (#609) + 📉 ticker (#611) + 🎛 command strip (#615)
     const gc = document.getElementById("ghostChip");
@@ -832,7 +837,7 @@ function renderBest(){
       S.log.forEach((e2,i2)=>{ const p2=byIdM[e2.id]; const d2=p2&&p2.adp ? (i2+1+(S.pickOffset||0))-p2.adp : 0; if(d2>bd){ bd=d2; belt={p:p2, who:e2.who, d:d2}; } });
       if(S.ui.live && belt){
         chipEl.hidden = false;
-        chipEl.innerHTML = '🏆 '+esc(belt.p.name.split(" ").slice(-1)[0])+' +'+Math.round(belt.d);
+        chipEl.innerHTML = '🏆 '+esc(surname(belt.p.name))+' +'+Math.round(belt.d);
         if(window._mvpId && window._mvpId!==belt.p.id) toast("🏆 MVP belt changes hands: <b>"+esc(belt.p.name)+"</b> at +"+Math.round(belt.d)+" past ADP");
         window._mvpId = belt.p.id;
       } else chipEl.hidden = true;
@@ -949,16 +954,22 @@ function renderBest(){
   try{
     const snipes = cached("snipes", snipeScan);
     if(snipes.length){
-      snipes.slice(0,3).forEach(sn=>{
-        const key2 = sn.p.id+"@"+sn.pk;
-        window._snipeToasted = window._snipeToasted || {};
+      // one alert + one pill per PLAYER (the same name used to toast 3× — once per team in front of you)
+      const byP = [];
+      snipes.slice(0,3).forEach(sn=>{ const g = byP.find(x=>x.p.id===sn.p.id); g ? g.who.push(sn) : byP.push({p:sn.p, who:[sn]}); });
+      const hz = nextPickHorizon(); const myPk = hz ? hz.mine0 : pickNow();
+      window._snipeToasted = window._snipeToasted || {};
+      byP.forEach(g=>{
+        const key2 = g.p.id+"@"+myPk;
         if(!window._snipeToasted[key2] && S.log.length >= S.settings.teams){
           window._snipeToasted[key2] = true;
-          toast("🎯 Snipe risk: <b>"+esc(sn.p.name)+"</b> likely taken by "+esc(slotName(sn.slot))+" ("+sn.inPicks+" pick"+(sn.inPicks>1?"s":"")+" before you)", {warn:true});
+          const names = g.who.map(sn=>esc(slotName(sn.slot)));
+          const ins = g.who.map(sn=>sn.inPicks);
+          toast("🎯 Snipe risk: <b>"+esc(g.p.name)+"</b> likely taken by "+(names.length>1?names.slice(0,-1).join(", ")+" or "+names[names.length-1]:names[0])+" ("+(Math.min(...ins)===Math.max(...ins)?ins[0]:Math.min(...ins)+"–"+Math.max(...ins))+" pick"+(Math.max(...ins)>1?"s":"")+" before you)", {warn:true});
         }
       });
       snipeStrip = '<div class="scarce snipes"><span class="striptag" style="color:var(--red)">🎯 SNIPE</span>'+
-        snipes.slice(0,3).map(sn=>'<span class="scpill snipepill" data-teampage="'+sn.slot+'" role="button" tabindex="0" title="Open '+esc(slotName(sn.slot))+'\'s dossier — picks at #'+sn.pk+'">'+esc(sn.p.name.split(" ").slice(-1)[0])+' → '+slotEmoji(sn.slot)+' '+esc(slotName(sn.slot))+'</span>').join("")+'</div>';
+        byP.map(g=>'<span class="scpill snipepill" data-teampage="'+g.who[0].slot+'" role="button" tabindex="0" title="'+esc(g.p.name)+' — likely taken by '+esc(g.who.map(sn=>slotName(sn.slot)+" (#"+sn.pk+")").join(", "))+'. Click for '+esc(slotName(g.who[0].slot))+'\'s dossier.">'+esc(surname(g.p.name))+' → '+g.who.map(sn=>slotEmoji(sn.slot)).join("")+' '+(g.who.length>1?g.who.length+" teams":esc(slotName(g.who[0].slot)))+'</span>').join("")+'</div>';
     }
   }catch(e){}
   // 📜 War Plan (#604)
@@ -1020,7 +1031,7 @@ function renderBest(){
     const partnerOf = sp => {
       const mates = S.mine.map(id=>byId2[id]).filter(Boolean).filter(m=>m.team===sp.team &&
         ((sp.pos==="QB" && (m.pos==="WR"||m.pos==="TE")) || ((sp.pos==="WR"||sp.pos==="TE") && m.pos==="QB")));
-      return mates.length ? mates[0].name.split(" ").slice(-1)[0] : "";
+      return mates.length ? surname(mates[0].name) : "";
     };
     $("#baList").innerHTML += '<div class="benchhead" style="border-top:1px solid var(--line);margin-top:8px">🔗 Stack opportunities</div>' +
       stacks.map(s=>'<div class="barow stackrow" data-card="'+s.p.id+'">'+
@@ -1042,7 +1053,7 @@ function renderBest(){
       if(!s) return '<div class="barow"><div class="rk"></div>'+posBadge(pos)+'<div class="info"><div class="sm">— none left</div></div></div>';
       const stash = pos==="QB" && myCounts().QB>=2
         ? (()=>{ const st2 = scored.filter(x=>x.p.pos==="QB" && x.p.adp>100).slice(0,1)[0];
-                 return st2 ? ' · stash: '+esc(st2.p.name.split(" ").slice(-1)[0]) : ""; })()
+                 return st2 ? ' · stash: '+esc(surname(st2.p.name)) : ""; })()
         : "";
       return '<div class="barow"><div class="rk"></div>'+posBadge(pos)+
         '<div class="info"><div class="nm">'+s.p.name+'</div><div class="sm">'+s.p.proj+' pts'+stash+(odds&&odds.h1[s.p.id]!=null?' · <b class="'+oddsClass(odds.h1[s.p.id])+'">'+odds.h1[s.p.id]+'%</b>':'')+'</div></div>'+
@@ -1172,7 +1183,7 @@ function renderRoster(){
     const byWeek = {};
     bs.line.forEach(sl=>{ if(sl.p){ const b2=byeOf(sl.p.team); if(b2) (byWeek[b2]=byWeek[b2]||[]).push(sl.p); } });
     Object.entries(byWeek).filter(([,ps2])=>ps2.length>=3).forEach(([w2,ps2])=>{
-      warn.innerHTML += '<div class="warn">📅 Week '+w2+' bye pile-up: '+ps2.map(p2=>esc(p2.name.split(" ").slice(-1)[0])).join(", ")+' all sit together.</div>';
+      warn.innerHTML += '<div class="warn">📅 Week '+w2+' bye pile-up: '+ps2.map(p2=>esc(surname(p2.name))).join(", ")+' all sit together.</div>';
     });
     const stacksB = {};
     myIds().map(id2=>byId[id2]).filter(Boolean).forEach(p2=>{ (stacksB[p2.team]=stacksB[p2.team]||[]).push(p2); });
@@ -1193,7 +1204,7 @@ function renderRoster(){
       const cuffs = [];
       myRbs.forEach(rb=>{
         const c2 = avail2.filter(p2=>p2.team===rb.team).sort((a,b)=>b.proj-a.proj)[0];
-        if(c2) cuffs.push(rb.name.split(" ").slice(-1)[0]+" → <b data-card=\""+c2.id+"\" style=\"cursor:pointer\">"+esc(c2.name)+"</b>");
+        if(c2) cuffs.push(surname(rb.name)+" → <b data-card=\""+c2.id+"\" style=\"cursor:pointer\">"+esc(c2.name)+"</b>");
       });
       if(cuffs.length) $("#stackBox").innerHTML += '<br>🔗 Handcuffs available: '+cuffs.join(" · ");
     }
@@ -1267,7 +1278,7 @@ function renderCmdStrip(){
   cs.innerHTML =
     (topId?'<button class="cmd pick" data-pick="'+topId+'">✓ TOP PICK</button>':'')+
     '<button class="cmd" data-simto="1">⏩ SIM TO ME</button>'+
-    (q0?'<button class="cmd" data-pick="'+q0.id+'">⭐ '+esc(q0.name.split(" ").slice(-1)[0].toUpperCase())+'</button>':'')+
+    (q0?'<button class="cmd" data-pick="'+q0.id+'">⭐ '+esc(surname(q0.name).toUpperCase())+'</button>':'')+
     '<button class="cmd warn" data-cmdpanic="1">🚨 PANIC</button>';
 }
 
