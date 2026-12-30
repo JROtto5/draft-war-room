@@ -965,3 +965,5 @@ body.calm .rzstrip{animation:none}
 .right .panel h2{white-space:nowrap}
 #rosCount{white-space:nowrap}
 @media (max-width:640px){ #toastWrap .toast:nth-last-child(n+3){display:none} }   /* phones: at most 2 toasts over the board */
+@media (max-width:640px){ .frow{flex-wrap:wrap} .frow > span[style*="flex"]{flex-wrap:wrap; justify-content:flex-end; max-width:100%} }   /* settings rows with button groups (draft date) wrapped off-screen on phones */
+.cmpins input{min-width:0; flex:1}   /* compare inputs share the row instead of pushing past the modal on phones */
