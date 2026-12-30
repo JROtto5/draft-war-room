@@ -224,7 +224,7 @@ function seasonSimX(data, opts){                                                
       const seeds = order.slice(0, data.spots||6);
       const lw = weeks[weeks.length-1]||data.lastW;
       const g = (x,y,hx)=> (muOf(x,lw)+(hx?1.5:0)+noiseOf(x,lw)) >= (muOf(y,lw)+noiseOf(y,lw)) ? x : y;
-      if(typeof CampaignModel!=='undefined'){
+      if(typeof CampaignModel!=='undefined' && [2,4,6,8].includes(seeds.length)){   // shared bracket only knows 2/4/6/8-team fields; odd/tiny fields use the ladder below
         const outcome=CampaignModel.bracket(seeds,(x,y,r)=>muOf(x,data.lastW+1+r)+noiseOf(x,data.lastW+1+r)>=muOf(y,data.lastW+1+r)+noiseOf(y,data.lastW+1+r)?x:y,!!data.reseed);
         if(outcome.finalists.includes(data.myRid))finals++;if(outcome.winner===data.myRid)titles++;
       } else if(seeds.length>=6){
