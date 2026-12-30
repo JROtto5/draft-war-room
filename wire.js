@@ -532,7 +532,7 @@ function buildReport(){
     }
   }
   h += '<div class="sechead">Analyst targets landed</div><div class="mkrow" style="white-space:normal"><span class="mn">'+
-      (got.length? '⭐ '+got.length+' — '+got.map(p2=>p2.name.split(" ").slice(-1)[0]).join(", ") : "None yet — the board disagreed with the experts.")+'</span></div>';
+      (got.length? '⭐ '+got.length+' — '+got.map(p2=>surname(p2.name)).join(", ") : "None yet — the board disagreed with the experts.")+'</span></div>';
   }
   // roster age + volatility (#280/#281)
   if(bs){
@@ -543,7 +543,7 @@ function buildReport(){
       const vols = bs.line.filter(sl=>sl.p).map(sl=>consistencyOf(sl.p)).filter(Boolean);
       const boomy = vols.filter(v=>v.label==="boom-bust").length;
       h += '<div class="sechead">Roster profile</div><div class="mkrow" style="white-space:normal"><span class="mn">'+
-        'Avg starter age <b>'+avg2.toFixed(1)+'</b> · oldest '+esc(old.p.name.split(" ").slice(-1)[0])+' ('+old.a+') · youngest '+esc(young.p.name.split(" ").slice(-1)[0])+' ('+young.a+')'+
+        'Avg starter age <b>'+avg2.toFixed(1)+'</b> · oldest '+esc(surname(old.p.name))+' ('+old.a+') · youngest '+esc(surname(young.p.name))+' ('+young.a+')'+
         (vols.length?' · volatility: '+boomy+'/'+vols.length+' boom-bust starters':'')+'</span></div>';
     }
     // archetype (#287)
@@ -600,16 +600,16 @@ function buildReport(){
       const multi = Object.entries(cnt2).filter(([,c2])=>c2>=2).map(([id2,c2])=>({p:byId[id2], c:c2})).filter(x=>x.p)
         .sort((a,b)=>b.c-a.c).slice(0,6);
       if(multi.length) h += '<div class="sechead">Exposure ('+names.length+' boards)</div><div class="mkrow" style="white-space:normal"><span class="mn">'+
-        multi.map(x=>esc(x.p.name.split(" ").slice(-1)[0])+' ×'+x.c).join(" · ")+'</span></div>';
+        multi.map(x=>esc(surname(x.p.name))+' ×'+x.c).join(" · ")+'</span></div>';
     }
   }
   h += '<div class="sechead">Stacks</div>' + (stacks.length
     ? stacks.map(([t,ps])=>{
         const pcs = ps.filter(x=>x.pos==="WR"||x.pos==="TE").length;
-        return '<div class="mkrow">'+(logoUrl(t)?'<img class="tlogo" src="'+logoUrl(t)+'" width="13" height="13" alt=""> ':'')+'<span class="mn">🔗 '+t+' — '+ps.map(x=>x.name.split(" ").slice(-1)[0]).join(" + ")+(pcs>=2?' <b style="color:var(--gold)">DOUBLE STACK</b>':'')+'</span></div>';
+        return '<div class="mkrow">'+(logoUrl(t)?'<img class="tlogo" src="'+logoUrl(t)+'" width="13" height="13" alt=""> ':'')+'<span class="mn">🔗 '+t+' — '+ps.map(x=>surname(x.name)).join(" + ")+(pcs>=2?' <b style="color:var(--gold)">DOUBLE STACK</b>':'')+'</span></div>';
       }).join("")
     : '<div class="dimtxt">None yet — pair a WR/TE with one of your QBs.</div>');
-  if(stacks.length) txt += "Stacks: "+stacks.map(([t,ps])=>t+" ("+ps.map(x=>x.name.split(" ").slice(-1)[0]).join("+")+")").join(", ")+"\n";
+  if(stacks.length) txt += "Stacks: "+stacks.map(([t,ps])=>t+" ("+ps.map(x=>surname(x.name)).join("+")+")").join(", ")+"\n";
   // round-by-round value captured
   const rv = {};
   let rvTotal = 0;
@@ -772,7 +772,7 @@ document.getElementById("bundleBtn").addEventListener("click", ()=>{
   const repl = replacementLevels(allPlayers());
   const val = ps => ps.reduce((a,p2)=>a+Math.max(0, p2.proj-(repl[p2.pos]||0)), 0);
   const d2 = Math.round(val(gt)-val(gv));
-  toast("⇄ "+gv.map(p2=>p2.name.split(" ").slice(-1)[0]).join("+")+" for "+gt.map(p2=>p2.name.split(" ").slice(-1)[0]).join("+")+
+  toast("⇄ "+gv.map(p2=>surname(p2.name)).join("+")+" for "+gt.map(p2=>surname(p2.name)).join("+")+
     " → <b style='color:"+(d2>=0?"var(--green)":"var(--red)")+"'>"+(d2>=0?"ACCEPT +":"DECLINE ")+d2+"</b> value");
 });
 $("#tauntBtn").addEventListener("click", ()=>{
@@ -890,7 +890,7 @@ function renderBoard(limit){
     for(let s2=1;s2<=t;s2++){
       const c = cells[r+"-"+s2];
       h += '<td '+(c?'data-cellpick="'+c.n+'" tabindex="0" style="cursor:pointer;':'style="')+'padding:3px 5px;border:1px solid var(--line);'+(s2===mySlot?'background:rgba(47,212,122,.06);':'')+'" title="'+(c?'Pick '+c.n+' — click to correct or trade':'')+'">'+
-        (c ? (logoUrl(c.p.team)?'<img class="tlogo" src="'+logoUrl(c.p.team)+'" width="12" height="12" loading="lazy" alt=""> ':'')+'<span class="pos '+c.p.pos+'" style="width:26px;font-size:8px;padding:2px 0">'+c.p.pos+'</span> '+c.p.name.split(" ").slice(-1)[0] : '<span style="color:var(--line)">·</span>')+'</td>';
+        (c ? (logoUrl(c.p.team)?'<img class="tlogo" src="'+logoUrl(c.p.team)+'" width="12" height="12" loading="lazy" alt=""> ':'')+'<span class="pos '+c.p.pos+'" style="width:26px;font-size:8px;padding:2px 0">'+c.p.pos+'</span> '+surname(c.p.name) : '<span style="color:var(--line)">·</span>')+'</td>';
     }
     h += '</tr>';
   }
@@ -912,7 +912,7 @@ function renderBoard(limit){
       if(e.t && i>0 && S.log[i-1].t) (timing[slot]=timing[slot]||[]).push((e.t-S.log[i-1].t)/1000);
     });
     const avg = a => a && a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
-    const slowest = Object.entries(timing).filter(([,a])=>a.length>=3).sort((a,b)=>avg(b[1])-avg(a[1]))[0];
+    const slowest = Object.entries(timing).filter(([,a])=>a.length>=3 && avg(a)>=1).sort((a,b)=>avg(b[1])-avg(a[1]))[0];
     const rows = [];
     for(let s2=1;s2<=t;s2++){
       const ids = s2===mySlot ? myIds() : ros[s2];
@@ -1075,7 +1075,7 @@ $("#scenarioBtn").addEventListener("click", ()=>{
     let txt = "🧪 Opening scenarios ("+(S.settings.name||"league")+", slot "+S.settings.slot+"):\n";
     $("#mockGrid").innerHTML = '<table class="stattbl" style="max-width:520px"><tr><th style="text-align:left">Opening</th><th>Starters</th><th>vs best</th><th>First 3</th></tr>'+
       res.map((x,i2)=>{
-        const first3 = x.m.picks.slice(0,3).map(pk=>pk.p.name.split(" ").slice(-1)[0]).join(", ");
+        const first3 = x.m.picks.slice(0,3).map(pk=>surname(pk.p.name)).join(", ");
         txt += (i2+1)+". "+x.sc.name+" — "+x.m.startPts+" pts ("+first3+")\n";
         return '<tr'+(i2===0?' style="color:var(--green);font-weight:700"':'')+'><td style="text-align:left">'+esc(x.sc.name)+'</td><td>'+x.m.startPts+'</td><td>'+(i2===0?"—":"-"+(res[0].m.startPts-x.m.startPts))+'</td><td style="font-size:10px">'+esc(first3)+'</td></tr>';
       }).join("")+'</table>'+

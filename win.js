@@ -233,7 +233,7 @@ function pregameSpeech(){                                                       
   const md = WEEKST.mate;
   const byId = idIndex(), w = curWeek();
   const bs = bestStartersWeek(rosterIds(), byId, w);
-  const stars = bs.line.filter(sl=>sl.p && sl.wp>=14).map(sl=>sl.p.name.split(" ").slice(-1)[0]).slice(0,3);
+  const stars = bs.line.filter(sl=>sl.p && sl.wp>=14).map(sl=>surname(sl.p.name)).slice(0,3);
   const text = "Listen up. Week "+w+". "+(md&&md.opp ? md.opp.name+" thinks they have a chance. They do not. " : "")+
     (stars.length ? stars.join(", ")+" — you eat first. " : "")+
     "We set the lineup. We checked the injuries. We did the work while they were asleep. "+
@@ -348,7 +348,7 @@ function exploitFinder(rid){                                                    
   const theirIds = leagueRosterIds(rid).map(id=>byId[id]).filter(Boolean);
   for(let fw=Math.max(w,5); fw<=14; fw++){
     const outP = theirIds.filter(p=>typeof BYES!=="undefined" && BYES[p.team]===fw);
-    if(outP.length>=3) out.push({w:fw, kind:"bye crunch", note:outP.length+" starters-ish on bye ("+outP.slice(0,3).map(p=>p.name.split(" ").slice(-1)[0]).join(", ")+")"});
+    if(outP.length>=3) out.push({w:fw, kind:"bye crunch", note:outP.length+" starters-ish on bye ("+outP.slice(0,3).map(p=>surname(p.name)).join(", ")+")"});
   }
   const sd = strengthDelta(rid);
   const weakest = sd.slice().sort((a,b)=>a.them-b.them)[0];
@@ -432,7 +432,7 @@ async function scoutReport(rid){                                                
     '<div class="sbrow"><div class="sbteam"><span>'+x.pos+'</span><b class="mono" style="color:var(--'+(x.d>=0?'green':'red')+')">'+(x.d>=0?'+':'')+x.d+'</b></div>'+
     '<div class="sbbar"><i style="width:'+Math.round(x.me/mx*100)+'%"></i></div>'+
     '<div class="sbbar red"><i style="width:'+Math.round(x.them/mx*100)+'%"></i></div></div>').join("");
-  if(bb.wouldStart.length) h += '<div class="benchhead">🪑 My bench players who would START for them: '+bb.wouldStart.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+'</div>';
+  if(bb.wouldStart.length) h += '<div class="benchhead">🪑 My bench players who would START for them: '+bb.wouldStart.map(p=>esc(surname(p.name))).join(", ")+'</div>';
   if(hurt.length) h += '<div class="benchhead">🩹 Their infirmary</div><div class="scarce">'+
     hurt.map(x=>'<span class="scpill">'+esc(x.p.name)+' <span class="'+x.sv.cls+'">'+x.sv.code+'</span></span>').join("")+'</div>';
   if(exps.length) h += '<div class="benchhead">🎯 Exploits</div>'+exps.map(x=>
@@ -650,7 +650,7 @@ function simBestLineup(){                                                       
         fix[slot.p.id] = 0; fix[p.id] = Math.max(fix[p.id], 0.1);
         const bs2 = bestStartersWeek(rosterIds(), byId, w, fix);
         bs2.line.forEach(sl=>{ if(sl.p) sl.wp = weekProj(sl.p, w); });
-        variants.push({label:lab+": "+p.name.split(" ").slice(-1)[0]+" over "+slot.p.name.split(" ").slice(-1)[0], bs:bs2});
+        variants.push({label:lab+": "+surname(p.name)+" over "+surname(slot.p.name), bs:bs2});
       });
   });
   const seed = w*991;
@@ -834,7 +834,7 @@ function yetToPlay(side){                                                       
     const g = gameStateOf(p.team);
     if(g && g.state==="post") played++;
     else if(g && g.state==="in") live++;
-    else waiting.push(p.name.split(" ").slice(-1)[0]);
+    else waiting.push(surname(p.name));
   });
   return {total:side.starters.filter(Boolean).length, played, live, waiting};
 }
@@ -1244,7 +1244,7 @@ function seasonPageHtml(){                                                      
       ssTile("win prob", wpPct+"%", wpPct>=55?"up":wpPct<=45?"down":"")+
       ssTile("on bench", leftPts!=null?(leftPts>1?"−"+leftPts:"0"):"—", leftPts>1?"down":"up")+
       ssTile("playoffs", odds!=null?odds+"%":"—")+
-      ssTile("leverage", lev?esc(lev.name.split(" ").slice(-1)[0]):"—")+
+      ssTile("leverage", lev?esc(surname(lev.name)):"—")+
       '</div>';
     const plist = (side, mineSide)=>side.starters.filter(Boolean).map(id=>{
       const p = byId[id]; if(!p) return "";
@@ -1430,7 +1430,7 @@ function sidebarSeasonHtml(byId){                                               
         const starterAt = bs.line.filter(sl=>sl.p && sl.p.pos===p.pos).sort((a,b)=>a.wp-b.wp)[0];
         const gap = starterAt ? Math.round((starterAt.wp-weekProj(p,w))*10)/10 : null;
         const r = rowOf(p, "", weekProj(p,w).toFixed(1), true, true);
-        return gap!=null && gap>0 ? r.replace("</div><button", " <span style=\'color:var(--dim)\'>"+gap+" behind "+esc(starterAt.p.name.split(" ").slice(-1)[0])+"</span></div><button") : r;
+        return gap!=null && gap>0 ? r.replace("</div><button", " <span style=\'color:var(--dim)\'>"+gap+" behind "+esc(surname(starterAt.p.name))+"</span></div><button") : r;
       }).join("")+'</details>';
   } else {
     list += '<div class="sscard"><div class="sshead">STARTING NINE</div>'+
@@ -1458,7 +1458,7 @@ function sidebarSeasonHtml(byId){                                               
     const chips = [];
     for(let fw=w+1; fw<=Math.min(14,w+4); fw++){
       const outB = ids.map(id=>byId[id]).filter(Boolean).filter(p=>typeof BYES!=="undefined"&&BYES[p.team]===fw);
-      if(outB.length) chips.push('<span class="ssbye"><b>W'+fw+'</b>'+outB.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", ")+'</span>');
+      if(outB.length) chips.push('<span class="ssbye"><b>W'+fw+'</b>'+outB.map(p=>esc(surname(p.name))).join(", ")+'</span>');
     }
     if(chips.length) list += '<div class="sscard"><div class="sshead">📆 BYES AHEAD</div><div class="sspad ssbyes">'+chips.join("")+'</div></div>';
   }catch(e){}
@@ -1722,7 +1722,7 @@ function slotSheet(slotLab){                                                    
     .sort((a,b)=>b.wp-a.wp).slice(0,8);
   const ov = document.createElement("div"); ov.id = "slotSheet"; ov.className = "snov";
   ov.innerHTML = '<div class="sbcard" role="dialog" aria-label="Fill '+slotLab+'"><button class="sbx" data-slx="1">✕</button>'+
-    '<div class="tag">🎯 '+slotLab+' — WHO PLAYS?'+(cur&&cur.p?' <span class="mono">now '+esc(cur.p.name.split(" ").slice(-1)[0])+'</span>':'')+'</div>'+
+    '<div class="tag">🎯 '+slotLab+' — WHO PLAYS?'+(cur&&cur.p?' <span class="mono">now '+esc(surname(cur.p.name))+'</span>':'')+'</div>'+
     (cands.length ? cands.map((x,i)=>'<div class="ssrow" data-slotpick="'+x.p.id+'" tabindex="0" role="button">'+avatarImg(x.p,30)+
       '<div class="ssnm">'+esc(x.p.name)+'<span class="sssub">'+x.p.pos+(x.starting?' · currently starting elsewhere — will bump':'')+'</span></div>'+
       '<b class="ssval mono">'+x.wp.toFixed(1)+'</b></div>').join("") : '<div class="empty">Nobody eligible and unlocked</div>')+'</div>';
@@ -1748,7 +1748,7 @@ function slotSheet(slotLab){                                                    
       if(cur && cur.p) fix[cur.p.id] = Math.max(0, (fix[cur.p.id]||0)-90);
       const target = bestStartersWeek(rosterIds(), byId, w, fix);
       target.line.forEach(sl=>{ if(sl.p) sl.wp = weekProj(sl.p, w); });
-      stageToLineup(target, slotLab+" = "+byId[pid].name.split(" ").slice(-1)[0]);
+      stageToLineup(target, slotLab+" = "+surname(byId[pid].name));
     }
   });
 }

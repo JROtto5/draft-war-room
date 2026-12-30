@@ -401,7 +401,7 @@ function simToMyPick(){
   }
   pruneQueue(); commit();
   const lostQ = S.queue.filter(id=>offBoard(id)).map(id=>idIndex()[id]).filter(Boolean);
-  toast("⏩ Simmed "+made+" CPU picks — you're up"+(lostQ.length?". 🎯 Lost from queue: "+lostQ.map(p=>esc(p.name.split(" ").slice(-1)[0])).join(", "):""), lostQ.length?{warn:true}:undefined);
+  toast("⏩ Simmed "+made+" CPU picks — you're up"+(lostQ.length?". 🎯 Lost from queue: "+lostQ.map(p=>esc(surname(p.name))).join(", "):""), lostQ.length?{warn:true}:undefined);
 }
 /* Predict a given slot's likeliest take at pick number pk (#602/#603). */
 function predictFor(slot, pk){
@@ -449,7 +449,7 @@ function boothLine(e, i){
   if(d >= 15) return {cls:"steal", line:"💎 STEAL — "+p.name+" falls "+Math.round(d)+" past ADP to "+slotName(slot)};
   if(d <= -12) return {cls:"reach", line:"🚨 REACH ALERT — "+slotName(slot)+" jumps "+Math.round(-d)+" picks early for "+p.name};
   if(run) return {cls:"run", line:"🔥 "+p.pos+" RUN — four straight off the board, "+p.name+" the latest"};
-  if(stack) return {cls:"stack", line:"🔗 STACK — "+slotName(slot)+" pairs "+p.name+" with his QB "+qb.name.split(" ").slice(-1)[0]};
+  if(stack) return {cls:"stack", line:"🔗 STACK — "+slotName(slot)+" pairs "+p.name+" with his QB "+surname(qb.name)};
   if(p.pos==="DEF" && Math.ceil(n/t) < 12) return {cls:"reach", line:"🤨 "+slotName(slot)+" takes a DEFENSE in round "+Math.ceil(n/t)};
   return null;
 }
@@ -549,6 +549,13 @@ function predictNextPicks(){
       (qbT && (p.pos==="WR"||p.pos==="TE") && p.team===qbT.team ? 0.93 : 1)}))
     .sort((a,b)=>a.e-b.e).slice(0,3);
   return {slot, cand};
+}
+/* "Kenneth Walker III" -> "Walker", "Marvin Harrison Jr." -> "Harrison" (the board grid, takeover buttons
+   and tickers used to say "III" / "Jr.") */
+function surname(name){
+  const w = String(name||"").trim().split(/\s+/);
+  while(w.length>1 && /^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(w[w.length-1])) w.pop();
+  return w[w.length-1]||"";
 }
 function nextPickHorizon(){
   const cur = pickNow();                       // pick currently on the clock
@@ -653,7 +660,7 @@ function scoreBoard(){
     if(stack){ score *= 1.08; why.push(stack); }
     else if(p.pos!=="QB" && p.pos!=="DEF"){
       const mate = myIds().map(id2=>byId[id2]).filter(Boolean).find(q=>q.team===p.team && q.pos!=="QB" && q.pos!=="DEF");
-      if(mate){ score *= 0.99; why.push("shares the "+p.team+" offense with your "+mate.name.split(" ").slice(-1)[0]+" (mild anti-correlation)"); }
+      if(mate){ score *= 0.99; why.push("shares the "+p.team+" offense with your "+surname(mate.name)+" (mild anti-correlation)"); }
     }
     // Analyst / prop-market intel
     if(p.intel){
@@ -704,7 +711,7 @@ function scoreBoard(){
     if(fall >= 10) why.push("💎 falling — "+fall+" picks past his ADP ("+p.adp+")");
     // Will he survive to my next pick? (snake, slot-aware)
     let backRisk = null;
-    if(p.adp && horizon){
+    if(p.adp && horizon && !(horizon.onClock && horizon.next - horizon.cur <= 1)){   // back-to-back turn picks (#84→#85): nobody picks in between, so no survival risk
       if(p.adp <= horizon.next){ backRisk="gone"; why.push("🔥 won't make it back to your pick #"+horizon.next+" (ADP "+p.adp+")"); }
       else if(p.adp <= horizon.next+8){ backRisk="risky"; why.push("⏳ coin-flip to survive until pick #"+horizon.next+" (ADP "+p.adp+")"); }
     }
@@ -1140,7 +1147,7 @@ function finishMocks(results, already){
     const posCnt = {};
     pks.forEach(pk=>posCnt[pk.p.pos]=(posCnt[pk.p.pos]||0)+1);
     const topPos = Object.entries(posCnt).sort((a,b)=>b[1]-a[1])[0];
-    const names = [...new Set(pks.map(pk=>pk.p.name.split(" ").slice(-1)[0]))].slice(0,3).join("/");
+    const names = [...new Set(pks.map(pk=>surname(pk.p.name)))].slice(0,3).join("/");
     return '<span class="mono">'+pks[0].round+'.'+String(pks[0].idx).padStart(2,"0")+'</span> <b>'+topPos[0]+'</b> ('+topPos[1]+'/5: '+esc(names)+')';
   }).join(" &nbsp;·&nbsp; ");
   $("#mockConsensus").innerHTML = '<div style="margin-bottom:8px">📋 <b>Strategy brief</b> — '+brief+'</div>'+

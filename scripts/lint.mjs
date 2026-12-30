@@ -60,6 +60,12 @@ for (const [f, cap] of Object.entries(budgets)) {
 const sw = readFileSync("sw.js", "utf8");
 const core = sw.match(/const CORE = \[([^\]]+)\]/)[1].match(/"\.\/[^"]+"/g).map(s=>s.slice(3,-1));
 for (const f of core) { try{ statSync(f); }catch(e){ fail("SW CORE file missing on disk: "+f); } }
+// …and every local script/stylesheet index.html loads must be precached, or a phone that goes offline
+// before its second visit opens a half-broken draft board
+const idx = readFileSync("index.html", "utf8");
+for (const m of idx.matchAll(/<(?:script[^>]*\ssrc|link[^>]*rel="stylesheet"[^>]*\shref)="([^"?#:]+)"/g)) {
+  if (!core.includes(m[1].replace(/^\.\//, ""))) fail("index.html loads "+m[1]+" but sw.js CORE does not precache it");
+}
 // sw cache must be bumped whenever module set changes; loosely tie to git history depth is overkill —
 // enforce monotonic style: name matches war-room-vN with N >= 10 after modularization
 const swv = +sw.match(/war-room-v(\d+)/)[1];

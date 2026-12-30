@@ -41,7 +41,7 @@ function bridgeHtml(){
       const got = +side.ppts[inv[id]]||0;
       const g = (typeof gameStateOf==="function") ? gameStateOf(p.team) : null;
       const live = g && g.state==="in";
-      return '<div class="brrow'+(live?" live":"")+'" data-brp="'+p.id+'"><span>'+esc(p.name.split(" ").slice(-1)[0])+
+      return '<div class="brrow'+(live?" live":"")+'" data-brp="'+p.id+'"><span>'+esc(surname(p.name))+
         ' <span class="dim">'+p.pos+((typeof gsBadge==="function" && gsBadge(p.team))?' '+gsBadge(p.team):'')+'</span></span>'+
         '<b class="mono">'+(got?got.toFixed(1):'~'+weekProj(p,w).toFixed(1))+'</b></div>';
     }).join("");
@@ -167,7 +167,7 @@ function voxAnswer(q){                                                          
     const ids = rosterIds().concat((typeof freeAgents==="function" ? freeAgents().slice(0,120).map(p=>p.id) : []));
     let best = null;
     ids.map(id=>byId[id]).filter(Boolean).forEach(p=>{
-      const last = p.name.split(" ").slice(-1)[0].toLowerCase();
+      const last = surname(p.name).toLowerCase();
       if(txt.includes(p.name.toLowerCase()) || (last.length>3 && txt.includes(last))) best = best||p;
     });
     return best;
@@ -450,7 +450,7 @@ function castParseSummary(j, gid, myNames, oppNames){                           
 }
 function lastNames(ids){
   const byId = idIndex();
-  return (ids||[]).map(id=>byId[id]).filter(Boolean).map(p=>p.name.split(" ").slice(-1)[0]).filter(n=>n.length>3);
+  return (ids||[]).map(id=>byId[id]).filter(Boolean).map(p=>surname(p.name)).filter(n=>n.length>3);
 }
 async function castPoll(){                                                       // #1221 throttled, only relevant games
   try{
@@ -529,7 +529,7 @@ function castRedzoneHtml(){                                                     
   const mineIn = [];
   (md && md.me && md.me.starters ? md.me.starters.filter(Boolean) : []).forEach(id=>{
     const p = byId[id]; if(!p) return;
-    if(CAST.redzone.some(r=>(ESPN2OURS[r.team]||r.team)===p.team)) mineIn.push(p.name.split(" ").slice(-1)[0]);
+    if(CAST.redzone.some(r=>(ESPN2OURS[r.team]||r.team)===p.team)) mineIn.push(surname(p.name));
   });
   if(!mineIn.length) return "";
   return '<div class="rzstrip">🚨 RED ZONE — '+esc(mineIn.join(", "))+' about to cash</div>';
@@ -668,9 +668,9 @@ function renderVault(){                                                         
       (mine.worstStart?'<div class="sbply"><span>Worst start</span><b class="mono">'+esc(mine.worstStart.name)+' — '+mine.worstStart.pts+' (W'+mine.worstStart.w+')</b></div>':'')+
       '<div class="sbply"><span>Streaks</span><b class="mono">W'+mine.winStreak+' best · L'+mine.loseStreak+' worst · '+mine.optStreak+' perfect lineups</b></div>';
     if(mine.perf.length) h += '<div class="benchhead">🏆 Hall of fame (my top games)</div><div class="scarce">'+
-      mine.perf.slice(0,6).map(x=>'<span class="scpill good">'+esc(x.name.split(" ").slice(-1)[0])+' '+x.pts+' <span class="dimtxt">W'+x.w+'</span></span>').join("")+'</div>'+
+      mine.perf.slice(0,6).map(x=>'<span class="scpill good">'+esc(surname(x.name))+' '+x.pts+' <span class="dimtxt">W'+x.w+'</span></span>').join("")+'</div>'+
       '<div class="benchhead">💀 Hall of shame</div><div class="scarce">'+
-      mine.perf.filter(x=>x.pos!=="DEF").slice(-5).reverse().map(x=>'<span class="scpill warn">'+esc(x.name.split(" ").slice(-1)[0])+' '+x.pts+' <span class="dimtxt">W'+x.w+'</span></span>').join("")+'</div>';
+      mine.perf.filter(x=>x.pos!=="DEF").slice(-5).reverse().map(x=>'<span class="scpill warn">'+esc(surname(x.name))+' '+x.pts+' <span class="dimtxt">W'+x.w+'</span></span>').join("")+'</div>';
     if(h2h.length) h += '<div class="benchhead">📒 Head-to-head</div>'+h2h.map(x=>
       '<div class="sbply"><span>vs '+esc(ridName(x.rid))+'</span><b class="mono">'+x.w+'-'+x.l+'</b></div>').join("");
     h += '<div class="benchhead">🎞 Film room</div>'+((typeof myWeeklyRows==="function")?myWeeklyRows(hist):[]).map(r=>

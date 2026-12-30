@@ -437,7 +437,7 @@ function updatePanic(hz, top){
           '<div class="tkometa">'+posBadge(x.p.pos)+' '+x.p.team+' · <span class="mono">'+x.p.proj+' proj</span>'+(x.vorp?' · <span class="mono" style="color:var(--green)">+'+Math.round(x.vorp)+' VORP</span>':'')+'</div>'+
           ((x.why&&x.why.length)?'<div class="tkowhy">'+x.why.slice(0,3).map(w=>'▸ '+esc(w)).join('<br>')+'</div>':'')+
           (o1!=null?'<div class="tkoodds">if you wait: <b class="'+oddsClass(o1)+'">'+o1+'%</b> he survives to #'+odds.at1+'</div>':'')+
-          '<button class="pick tkopick" data-pick="'+x.p.id+'">✓ DRAFT '+esc(x.p.name.split(" ").slice(-1)[0].toUpperCase())+'</button></div>';
+          '<button class="pick tkopick" data-pick="'+x.p.id+'">✓ DRAFT '+esc(surname(x.p.name).toUpperCase())+'</button></div>';
       }).join("");
     }catch(e){ cards = '<div class="empty">'+esc(e.message)+'</div>'; }
     tko.setAttribute("role","dialog"); tko.setAttribute("aria-modal","true"); tko.setAttribute("aria-label","You are on the clock");

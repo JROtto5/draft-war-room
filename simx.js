@@ -60,7 +60,7 @@ function projSrcLabel(){                                                        
 function projSourceLine(p){                                                      // card source note (#1077)
   try{
     const w = curWeek();
-    if(projSource()==="consensus") return consensusNumbersHtml(p,w);
+    if(projSource()==="consensus") return consensusFor(p,w) ? consensusNumbersHtml(p,w) : "";   // no dead-end "no weekly projection" note on draft-day cards
     const sv = sleeperWk(p, w);
     if(sv==null || S.overrides[p.id]!=null) return "";
     const baked = Math.round(p.proj/16*10)/10;
@@ -489,7 +489,7 @@ async function renderWhatIf(){                                                  
     '<div id="wiCmp"></div>';
   h += '<div class="benchhead">👑 Keeper board (next-year value)</div><div class="scarce">'+
     mine.filter(p=>p.pos!=="DEF").map(p=>({p, kv:(typeof keeperValue==="function")?keeperValue(p):0}))
-      .sort((a,b)=>b.kv-a.kv).slice(0,5).map(x=>'<span class="scpill">'+esc(x.p.name.split(" ").slice(-1)[0])+' <b class="mono">'+x.kv+'</b></span>').join("")+'</div>';
+      .sort((a,b)=>b.kv-a.kv).slice(0,5).map(x=>'<span class="scpill">'+esc(surname(x.p.name))+' <b class="mono">'+x.kv+'</b></span>').join("")+'</div>';
   h += '</div>';
   ov.innerHTML = h;
   document.body.appendChild(ov);
